@@ -231,6 +231,7 @@ Deploy `backend/` and `frontend/` as two linked Vercel projects from the same Gi
 - `GET /api/patients/:patientId/history` — Chronological medical history
 - `POST /api/patients/:patientId/history/symptoms` — Add patient-reported symptom update
 - `GET /api/patients/:patientId/prescriptions` — List prescriptions
+- `POST /api/prescriptions/safety-check` — Evaluate draft medicines against medical history, allergies, active meds & pharmacogenomic (`PGx`) markers (**Doctor role only**)
 - `POST /api/prescriptions` — Approve prescription (**Doctor role only** — atomically creates doses, history entry & notification)
 - `GET /api/consultations` — Clinician consultation queue (**Doctor role only**)
 - `PATCH /api/consultations/:id` — Update queue status & clinician notes (**Doctor role only**)
