@@ -24,8 +24,9 @@ import { LanguageSelector } from "@/components/language-selector";
 import { Button } from "@/components/ui/button";
 import { LoadingSkeleton, ToastBanner } from "@/components/ui/states";
 import { VoiceAssistant } from "@/components/voice-assistant";
+import { apiFetch } from "@/lib/api";
 import { useAppStore } from "@/lib/store";
-import type { UserRole } from "@/lib/types";
+import type { SessionUser, UserRole } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 type NavItem = {
@@ -63,7 +64,7 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { state, hydrated, toast, dismissToast, setLanguage, setSession, showToast } = useAppStore();
+  const { state, hydrated, demoMode, toast, dismissToast, setLanguage, setSession, syncWorkspace, signOut: storeSignOut, showToast } = useAppStore();
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
@@ -75,22 +76,27 @@ export function AppShell({
 
   const visibleNav = NAV_ITEMS.filter(item => item.roles.includes(role));
 
-  function switchDemoRole(nextRole: UserRole) {
+  async function switchDemoRole(nextRole: UserRole) {
     setProfileOpen(false);
-    setSession(
-      nextRole === "doctor"
-        ? { id: "doc-kulkarni", name: "Dr. Rajesh Kulkarni", email: "doctor@bhashacare.demo", role: "doctor", doctorId: "doc-kulkarni" }
-        : { id: "pat-asha", name: "Asha Sharma", email: "asha@bhashacare.demo", role: "patient", patientProfileId: "pat-asha" },
-    );
-    showToast(`Switched active demo profile to ${nextRole === "doctor" ? "Doctor" : "Patient"}.`, "info");
-    if (nextRole === "patient" && (pathname === "/services/doctor-interface" || pathname === "/services/description-pad")) {
-      router.push("/dashboard");
+    try {
+      const result = await apiFetch<{ user: SessionUser; token?: string }>("/api/auth/demo", {
+        method: "POST",
+        body: JSON.stringify({ role: nextRole }),
+      });
+      setSession(result.user, result.token ?? null);
+      await syncWorkspace();
+      showToast(`Switched active demo profile to ${nextRole === "doctor" ? "Doctor" : "Patient"}.`, "info");
+      if (nextRole === "patient" && (pathname === "/services/doctor-interface" || pathname === "/services/description-pad")) {
+        router.push("/dashboard");
+      }
+    } catch (cause) {
+      showToast(cause instanceof Error ? cause.message : "Could not switch demo role.", "error");
     }
   }
 
-  function signOut() {
+  async function signOut() {
     setProfileOpen(false);
-    setSession(null);
+    await storeSignOut();
     showToast("Signed out of BhashaCare demo session.", "info");
     router.push("/signin");
   }
@@ -169,17 +175,21 @@ export function AppShell({
                 <div className="bc-profile-lang-mobile">
                   <LanguageSelector value={state.language} onChange={setLanguage} />
                 </div>
-                <button type="button" role="menuitem" onClick={() => switchDemoRole("patient")}>
-                  <UserRound size={15} aria-hidden="true" />Use Patient View (Asha)
-                </button>
-                <button type="button" role="menuitem" onClick={() => switchDemoRole("doctor")}>
-                  <Stethoscope size={15} aria-hidden="true" />Use Doctor View (Dr. Kulkarni)
-                </button>
+                {demoMode && (
+                  <>
+                    <button type="button" role="menuitem" onClick={() => void switchDemoRole("patient")}>
+                      <UserRound size={15} aria-hidden="true" />Use Patient View (Asha)
+                    </button>
+                    <button type="button" role="menuitem" onClick={() => void switchDemoRole("doctor")}>
+                      <Stethoscope size={15} aria-hidden="true" />Use Doctor View (Dr. Kulkarni)
+                    </button>
+                  </>
+                )}
                 <Link href="/" role="menuitem" onClick={() => setProfileOpen(false)}>
                   <ArrowLeft size={15} aria-hidden="true" />Landing Page
                 </Link>
                 {state.session ? (
-                  <button type="button" role="menuitem" onClick={signOut}>
+                  <button type="button" role="menuitem" onClick={() => void signOut()}>
                     <LogOut size={15} aria-hidden="true" />Sign out
                   </button>
                 ) : (
@@ -266,12 +276,16 @@ export function AppShell({
             <h2>Sign in to open your BhashaCare workspace</h2>
             <p>Choose your role for an instant hackathon walkthrough, or sign in with your own demo credentials.</p>
             <div className="bc-gate-actions">
-              <Button type="button" onClick={() => switchDemoRole("patient")}>
-                <UserRound size={16} aria-hidden="true" />Continue as Patient (Asha)
-              </Button>
-              <Button type="button" variant="sky" onClick={() => switchDemoRole("doctor")}>
-                <Stethoscope size={16} aria-hidden="true" />Continue as Doctor (Dr. Kulkarni)
-              </Button>
+              {demoMode && (
+                <>
+                  <Button type="button" onClick={() => void switchDemoRole("patient")}>
+                    <UserRound size={16} aria-hidden="true" />Continue as Patient (Asha)
+                  </Button>
+                  <Button type="button" variant="sky" onClick={() => void switchDemoRole("doctor")}>
+                    <Stethoscope size={16} aria-hidden="true" />Continue as Doctor (Dr. Kulkarni)
+                  </Button>
+                </>
+              )}
               <Button variant="sky" asChild>
                 <Link href="/signin">Go to Sign in</Link>
               </Button>
@@ -286,9 +300,11 @@ export function AppShell({
               You are currently viewing as a <strong>{state.session?.role}</strong>.
             </p>
             <div className="bc-gate-actions">
-              <Button type="button" onClick={() => switchDemoRole("doctor")}>
-                <Stethoscope size={16} aria-hidden="true" />Switch to Doctor Demo Account
-              </Button>
+              {demoMode && (
+                <Button type="button" onClick={() => void switchDemoRole("doctor")}>
+                  <Stethoscope size={16} aria-hidden="true" />Switch to Doctor Demo Account
+                </Button>
+              )}
               <Button variant="sky" asChild>
                 <Link href="/dashboard">Return to Dashboard</Link>
               </Button>
