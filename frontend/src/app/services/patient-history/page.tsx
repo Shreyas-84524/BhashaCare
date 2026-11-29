@@ -79,7 +79,10 @@ function PatientHistoryContent() {
     const confirmed = allRecords.filter(r => r.source === "doctor-confirmed");
     const lastConsult = confirmed.find(r => r.kind === "consultation");
     const rxList = doctorPrescriptions.flatMap(rx => rx.medicines).map(m => `${m.medicineName} (${m.strength})`);
-    return `${patient.name} (${patient.age} yrs, ${patient.gender}) manages ${patient.conditions.join(" and ")}. Documented allergies: ${patient.allergies.join(", ")}. ${
+    const pgx = patient.geneticMarkers?.length
+      ? ` Pharmacogenomic markers on file: ${patient.geneticMarkers.join(", ")}.`
+      : "";
+    return `${patient.name} (${patient.age} yrs, ${patient.gender}) manages ${patient.conditions.join(" and ")}. Documented allergies: ${patient.allergies.join(", ")}.${pgx} ${
       lastConsult
         ? `Most recent confirmed consultation was on ${lastConsult.date} with ${lastConsult.doctorName ?? "their doctor"}: ${lastConsult.summary}`
         : "No recent doctor consultations recorded yet."
@@ -142,6 +145,13 @@ function PatientHistoryContent() {
           {patient.allergies.map(a => (
             <StatusBadge key={a} tone="danger">Allergy: {a}</StatusBadge>
           ))}
+          {patient.geneticMarkers && patient.geneticMarkers.length > 0 ? (
+            patient.geneticMarkers.map(marker => (
+              <StatusBadge key={marker} tone="warning">PGx Marker: {marker}</StatusBadge>
+            ))
+          ) : (
+            <StatusBadge tone="neutral">PGx: No genetic report on file</StatusBadge>
+          )}
         </div>
       </section>
 

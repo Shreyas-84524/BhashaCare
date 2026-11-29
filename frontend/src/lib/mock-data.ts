@@ -205,6 +205,7 @@ export function createInitialAppState(): AppState {
         preferredLanguage: "hi",
         conditions: ["Type 2 Diabetes (controlled)", "Essential Hypertension"],
         allergies: ["Sulfa drugs (rash)", "Penicillin sensitivity"],
+        geneticMarkers: ["HLA-B*15:02"],
         emergencyContact: "Rohan Sharma (+91 98200 00112)",
       },
       {
@@ -217,6 +218,7 @@ export function createInitialAppState(): AppState {
         preferredLanguage: "en",
         conditions: ["Seasonal Mild Asthma"],
         allergies: ["No documented drug allergies"],
+        geneticMarkers: ["CYP2C19 (*2/*2 Poor Metabolizer)"],
         emergencyContact: "Asha Sharma (+91 98200 00110)",
       },
       {
@@ -229,6 +231,7 @@ export function createInitialAppState(): AppState {
         preferredLanguage: "en",
         conditions: ["Routine pediatric wellness"],
         allergies: ["No documented drug allergies"],
+        geneticMarkers: [],
         emergencyContact: "Rohan Sharma (+91 98200 00112)",
       },
     ],

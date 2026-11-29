@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, CheckCircle2, Eye, Mic, Plus, Send, Sparkles, Trash2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Eye, Mic, Plus, Send, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
 import { AudioPlayback } from "@/components/audio-playback";
 import { LanguageSelector } from "@/components/language-selector";
 import { Button } from "@/components/ui/button";
 import { ConfirmationDialog, StatusBadge } from "@/components/ui/states";
 import { getLanguageOption } from "@/lib/languages";
-import { translateMessage } from "@/lib/services";
+import { checkPrescriptionSafety, translateMessage } from "@/lib/services";
 import { useAppStore } from "@/lib/store";
 import type {
   ConsultationMessage,
@@ -17,6 +17,7 @@ import type {
   PatientProfile,
   Prescription,
   PrescriptionItem,
+  SafetyCheckReport,
   TimingSlot,
 } from "@/lib/types";
 
@@ -42,6 +43,9 @@ export function PatientSummaryCard({
           <p className="bc-muted">
             {patient.age} yrs · {patient.gender} · Blood Group {patient.bloodGroup} · Prefers{" "}
             {getLanguageOption(patient.preferredLanguage).name}
+            {patient.geneticMarkers && patient.geneticMarkers.length > 0
+              ? ` · PGx: ${patient.geneticMarkers.join(", ")}`
+              : ""}
           </p>
         </div>
         {consultation.urgent && <StatusBadge tone="danger">Urgent Queue</StatusBadge>}
@@ -300,6 +304,7 @@ const DEFAULT_ROW = (): PrescriptionItem => ({
 });
 
 export function PrescriptionEditor({
+  patientId,
   items,
   notes,
   onItemsChange,
@@ -308,6 +313,7 @@ export function PrescriptionEditor({
   saving,
   title = "Structured Prescription Editor",
 }: {
+  patientId?: string;
   items: PrescriptionItem[];
   notes: string;
   onItemsChange: (next: PrescriptionItem[]) => void;
@@ -318,9 +324,44 @@ export function PrescriptionEditor({
 }) {
   const { showToast } = useAppStore();
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [checkingSafety, setCheckingSafety] = useState(false);
+  const [safetyReport, setSafetyReport] = useState<SafetyCheckReport | null>(null);
 
   function updateItem(id: string, patch: Partial<PrescriptionItem>) {
     onItemsChange(items.map(it => (it.id === id ? { ...it, ...patch } : it)));
+  }
+
+  async function runSafetyCheck(candidateItems: PrescriptionItem[]) {
+    if (!patientId || candidateItems.length === 0) {
+      setSafetyReport(null);
+      return;
+    }
+    setCheckingSafety(true);
+    try {
+      const report = await checkPrescriptionSafety(patientId, candidateItems);
+      setSafetyReport(report);
+    } catch {
+      setSafetyReport(null);
+    } finally {
+      setCheckingSafety(false);
+    }
+  }
+
+  function openPreviewWithSafetyCheck() {
+    setPreviewOpen(true);
+    void runSafetyCheck(validItems);
+  }
+
+  function applyAlternative(flaggedMedicineName: string, alternativeName: string) {
+    const updated = items.map(it =>
+      it.medicineName.trim().toLowerCase() === flaggedMedicineName.trim().toLowerCase()
+        ? { ...it, medicineName: alternativeName }
+        : it,
+    );
+    onItemsChange(updated);
+    showToast(`Switched ${flaggedMedicineName} to ${alternativeName}. Re-evaluating safety…`, "info");
+    const nextValid = updated.filter(it => it.medicineName.trim() && it.strength.trim());
+    void runSafetyCheck(nextValid);
   }
 
   function simulateDictation() {
@@ -461,13 +502,13 @@ export function PrescriptionEditor({
       </label>
 
       <div className="bc-rx-footer">
-        <Button type="button" variant="sky" disabled={validItems.length === 0} onClick={() => setPreviewOpen(true)}>
+        <Button type="button" variant="sky" disabled={validItems.length === 0} onClick={openPreviewWithSafetyCheck}>
           <Eye size={15} aria-hidden="true" />Preview & Approve
         </Button>
         <Button
           type="button"
           disabled={validItems.length === 0 || saving}
-          onClick={() => setPreviewOpen(true)}
+          onClick={openPreviewWithSafetyCheck}
         >
           <CheckCircle2 size={15} aria-hidden="true" />
           {saving ? "Approving…" : "Approve Prescription"}
@@ -477,8 +518,8 @@ export function PrescriptionEditor({
       <ConfirmationDialog
         open={previewOpen}
         title="Confirm & Approve Prescription"
-        description="Approving publishes this prescription to the patient’s Medical History, schedules Medicine Alarms, and sends a notification."
-        confirmLabel="Approve & Publish"
+        description="Evaluates medical history, allergies, active medications, and pharmacogenomic (PGx) markers before publishing to patient alarms and history."
+        confirmLabel={safetyReport && !safetyReport.safe ? "Override & Publish" : "Approve & Publish"}
         pending={saving}
         onCancel={() => setPreviewOpen(false)}
         onConfirm={() => {
@@ -492,6 +533,64 @@ export function PrescriptionEditor({
             </li>
           ))}
         </ul>
+
+        {patientId && (
+          <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/80 p-3 text-sm">
+            {checkingSafety ? (
+              <p className="bc-muted m-0">Evaluating medical history, allergies, drug interactions & PGx markers…</p>
+            ) : safetyReport ? (
+              safetyReport.safe ? (
+                <div className="flex flex-col gap-1">
+                  <StatusBadge tone="success">
+                    <ShieldCheck size={14} aria-hidden="true" /> Clinical & PGx Safety Check Passed
+                  </StatusBadge>
+                  <span className="text-xs text-slate-600">
+                    Checked {safetyReport.checkedLayers.conditionsCount} conditions,{" "}
+                    {safetyReport.checkedLayers.allergiesCount} allergies,{" "}
+                    {safetyReport.checkedLayers.activeMedicationsCount} active meds
+                    {safetyReport.checkedLayers.geneticMarkers.length > 0
+                      ? `, and PGx markers (${safetyReport.checkedLayers.geneticMarkers.join(", ")})`
+                      : " (no genetic report on file)"}.
+                  </span>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-3" role="alert">
+                  <StatusBadge tone="danger">
+                    <AlertTriangle size={14} aria-hidden="true" /> {safetyReport.alerts.length} Clinical Safety Alert
+                    {safetyReport.alerts.length > 1 ? "s" : ""} Detected
+                  </StatusBadge>
+                  {safetyReport.alerts.map(alert => (
+                    <div key={alert.id} className="rounded-lg border border-red-200 bg-white p-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <strong className="text-red-900">{alert.title}</strong>
+                        <StatusBadge tone={alert.severity === "high" ? "danger" : "warning"}>
+                          {alert.category.toUpperCase()}
+                        </StatusBadge>
+                      </div>
+                      <p className="mt-1 text-xs text-slate-700">{alert.reason}</p>
+                      {alert.guideline && <p className="mt-1 text-[11px] font-medium text-slate-500">{alert.guideline}</p>}
+                      {alert.alternatives.length > 0 && (
+                        <div className="bc-suggestion-chips mt-2">
+                          <span className="font-medium text-slate-700">Suggested alternatives:</span>
+                          {alert.alternatives.map(alt => (
+                            <button
+                              key={alt}
+                              type="button"
+                              className="bc-voice-chip"
+                              onClick={() => applyAlternative(alert.medicineName, alt)}
+                            >
+                              Switch to {alt}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )
+            ) : null}
+          </div>
+        )}
       </ConfirmationDialog>
     </section>
   );

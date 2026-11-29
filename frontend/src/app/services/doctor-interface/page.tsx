@@ -266,6 +266,7 @@ export default function DoctorInterfacePage() {
               />
 
               <PrescriptionEditor
+                patientId={activePatient.id}
                 items={rxItems}
                 notes={rxNotes}
                 onItemsChange={setRxItems}
