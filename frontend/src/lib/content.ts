@@ -15,9 +15,9 @@ export const services = [
 ];
 
 export const developers = [
-  { photo: "developer-1", name: "Developer 1", role: "Software Engineer" },
-  { photo: "developer-2", name: "Developer 2", role: "Software Engineer" },
-  { photo: "developer-3", name: "Developer 3", role: "Software Engineer" },
+  { photo: "developer-1", name: "Aman Mandal", role: "Backend Engineer" },
+  { photo: "developer-2", name: "Shreyas Shigwan", role: "Frontend Engineer" },
+  { photo: "developer-3", name: "Yash Dhekle", role: "Backend Engineer" },
 ];
 
 export const stories = [
