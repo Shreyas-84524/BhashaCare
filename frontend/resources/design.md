@@ -7,12 +7,14 @@ BhashaCare is a responsive family-healthcare demo based on the supplied clinic l
 | Section | Design and behavior |
 | --- | --- |
 | Header | A compact BhashaCare+ wordmark shares a muted blue-gray bar with section links and a pill-shaped contact link. On narrow screens a menu button reveals the same links. |
-| Hero | The family portrait fills the left side. A dark lower gradient holds the white caption and care badge. A large, right-aligned headline and a dark appointment panel occupy the right side. |
+| Hero | The clinical consultation photograph fills the left side with a dark lower gradient holding the white caption, alongside a large right-aligned headline and a primary Get started action linking to `/signup`. |
+| Sign up & Sign in | Dedicated `/signup` and `/signin` views pair a sky-gradient overview with a dark teal sloped-top account panel, patient/doctor role selector, demo access, inline validation, and redirect to `/dashboard`. |
+| Dashboard & Services | Post-authentication `/dashboard` and `/services/*` extend the exact palette (`#F6FBFB`, `#103E40`, `#A1CFDF`, `#C4D4D7`) across all six voice-first services with responsive mobile bottom navigation and doctor role protection. |
 | About | Three staggered tiles show counts represented on the page. A team photograph and short introduction sit below the section heading. |
 | Services | Six overlapping cards cover the digital health tools. Image and text placement alternate across teal and slate-blue surfaces. Footer links target individual cards. |
 | Stories | A CSS illustration of a medical folder accompanies 24 digital-care stories. The active story advances every five seconds and uses a timed progress line, while inactive stories use circular selectors. Selecting any story restarts its five-second timer. |
-| Team | Four portrait cutouts sit above centered names and specialties. Profiles are illustrative. |
-| Contact and footer | A second instance of the appointment form sits over a clinician banner. Section links, service links, and an oversized wordmark close the page. |
+| Team | Three developer portrait cutouts sit in front of CSS teal backdrop elements above centered names and roles. |
+| Contact and footer | The appointment form sits over a clinician banner. Section links, service links, and an oversized wordmark close the page. |
 
 ## Visual system
 
@@ -27,7 +29,7 @@ BhashaCare is a responsive family-healthcare demo based on the supplied clinic l
 
 ## Responsive and accessible behavior
 
-At widths of 680px and below, the hero stacks its headline, portrait, and form. Service images sit above their descriptions, the team grid has two columns, and the footer wraps. Between 681px and 900px, the hero gives its form more horizontal space.
+At widths of 680px and below, the hero stacks its headline and portrait. Service images sit above their descriptions, the team grid has two columns, and the footer wraps. Between 681px and 900px, the hero gives its headline more horizontal space.
 
 Navigation uses section anchors and includes a skip link. The mobile menu supports Escape. Forms have visible labels, native email and date controls, a pending state, inline errors, and a success receipt. Story selection uses real buttons and a polite live region. Reduced-motion preferences disable smooth scrolling.
 

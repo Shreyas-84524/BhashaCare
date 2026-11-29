@@ -14,11 +14,10 @@ export const services = [
   { id: "patient-history", title: "Patient History", description: "Review visits, medicines, reports, and care milestones in one chronological view for better-informed consultations.", image: "patient-history.webp", alt: "A doctor explaining a patient's health-history timeline on a tablet" },
 ];
 
-export const specialists = [
-  { photo: "bennett", name: "Dr. Oliver Bennett", role: "Chief Medical Officer" },
-  { photo: "brooks", name: "Dr. Emma Brooks", role: "Cardiologist" },
-  { photo: "reed", name: "Dr. Samuel Reed", role: "Pediatric Specialist" },
-  { photo: "foster", name: "Dr. Dani Foster", role: "General Physician" },
+export const developers = [
+  { photo: "developer-1", name: "Developer 1", role: "Software Engineer" },
+  { photo: "developer-2", name: "Developer 2", role: "Software Engineer" },
+  { photo: "developer-3", name: "Developer 3", role: "Software Engineer" },
 ];
 
 export const stories = [

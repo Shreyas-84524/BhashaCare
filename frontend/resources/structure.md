@@ -13,25 +13,54 @@ Open the local address printed by Next.js. The default is `http://localhost:3000
 
 ```text
 frontend/
-├── public/images/              Reference photography and specialist portraits
+├── public/images/              Reference photography and developer cutouts
 ├── resources/
 │   ├── design.md               Visual system and interaction notes
 │   └── structure.md             Project layout and run instructions
 ├── src/
 │   ├── app/
-│   │   ├── api/appointments/route.ts   Appointment request endpoint
+│   │   ├── api/
+│   │   │   ├── appointments/route.ts   Appointment request endpoint
+│   │   │   └── auth/route.ts           Demo sign-up and sign-in endpoint
+│   │   ├── dashboard/page.tsx          Post-authentication hub for all 6 services
+│   │   ├── services/
+│   │   │   ├── medicine-alarm/page.tsx         Service 1: Medicine Alarm System
+│   │   │   ├── medicine-notifications/page.tsx Service 2: Medicine Notifications
+│   │   │   ├── doctor-interface/page.tsx       Service 3: Doctor Interface (role-protected)
+│   │   │   ├── doctor-availability/page.tsx    Service 4: Doctor Availability Live Chart
+│   │   │   ├── description-pad/page.tsx        Service 5: Description Pad (role-protected)
+│   │   │   └── patient-history/page.tsx        Service 6: Patient History Description
+│   │   ├── signin/page.tsx             Patient/clinician sign-in page
+│   │   ├── signup/page.tsx             Patient/clinician sign-up page
 │   │   ├── globals.css         Tailwind theme, layout, and breakpoints
 │   │   ├── icon.svg            BhashaCare tab icon
-│   │   ├── layout.tsx          Font, metadata, and document shell
+│   │   ├── layout.tsx          Font, metadata, BhashaCareProvider shell
 │   │   └── page.tsx            Landing page sections
 │   ├── components/
-│   │   ├── appointment-form.tsx       Shared booking form and receipt
-│   │   ├── site-header.tsx            Desktop and mobile navigation
-│   │   ├── story-carousel.tsx         Patient story selector
-│   │   └── ui/                        Customizable shadcn/ui Button and Input
+│   │   ├── app-shell.tsx                Authenticated navigation, role guard, breadcrumbs, mobile nav
+│   │   ├── appointment-form.tsx         Shared booking form and receipt
+│   │   ├── audio-playback.tsx           Regional TTS / simulated audio player
+│   │   ├── auth-view.tsx                Shared sign-up and sign-in view
+│   │   ├── description-canvas.tsx       Touch/mouse/stylus handwriting canvas
+│   │   ├── doctor-availability-parts.tsx Availability cards, slots, booking modal, OPD token
+│   │   ├── doctor-workspace-parts.tsx   Patient summary, two-way voice panel, Rx editor
+│   │   ├── language-selector.tsx        6-language selector (en/hi/mr/gu/bho/pa)
+│   │   ├── medicine-alarm-parts.tsx     Medicine cards, upcoming alarm, full-screen demo alarm
+│   │   ├── notification-card.tsx        Notification cards with regional audio preview
+│   │   ├── patient-history-timeline.tsx Expandable history timeline cards
+│   │   ├── site-header.tsx              Landing desktop and mobile navigation
+│   │   ├── story-carousel.tsx           Patient story selector
+│   │   ├── voice-assistant.tsx          Reusable voice-first assistant & waveform UI
+│   │   └── ui/                          Button, Input, LoadingSkeleton, EmptyState, ErrorState, Dialogs
 │   └── lib/
 │       ├── appointments.ts     Date convention and request validation
-│       ├── content.ts          Navigation, services, profiles, and stories
+│       ├── auth.ts             Auth payload validation and types
+│       ├── content.ts          Landing page navigation, services, profiles, and stories
+│       ├── languages.ts        Multilingual metadata and voice intent parser
+│       ├── mock-data.ts        Seeded Indian clinical dataset across 9 departments
+│       ├── services.ts         Async mock API adapters ready for backend replacement
+│       ├── store.tsx           BhashaCareProvider + localStorage state sync
+│       ├── types.ts            Centralized domain TypeScript schemas
 │       └── utils.ts            Class-name merging for UI components
 ├── components.json             shadcn/ui registry settings and aliases
 ├── package.json                Scripts and dependencies

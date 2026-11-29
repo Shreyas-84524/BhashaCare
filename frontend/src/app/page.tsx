@@ -1,10 +1,11 @@
 import Image from "next/image";
-import { ClipboardPlus, HeartPulse, ShieldPlus, Stethoscope } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, ClipboardPlus, HeartPulse, ShieldPlus } from "lucide-react";
 import { AppointmentForm } from "@/components/appointment-form";
 import { SiteHeader } from "@/components/site-header";
 import { StoryCarousel } from "@/components/story-carousel";
 import { Button } from "@/components/ui/button";
-import { navigation, services, specialists } from "@/lib/content";
+import { developers, navigation, services } from "@/lib/content";
 
 function SectionTag({ children }: { children: React.ReactNode }) {
   return <span className="section-tag">{children}</span>;
@@ -17,14 +18,17 @@ export default function Home() {
     <main id="main">
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-photo">
-          <Image src="/images/family-consultation.webp" alt="A family meeting with their doctor" fill preload sizes="(max-width: 680px) 100vw, 65vw" />
+          <Image src="/images/clinical-consultation.webp" alt="A doctor and nurse reviewing notes with a patient in a hospital bed" fill preload sizes="(max-width: 680px) 100vw, 65vw" />
         </div>
-        <h1 id="hero-title">Healthcare<br />Redefined<br />by Trust</h1>
+        <div className="hero-intro">
+          <h1 id="hero-title">Healthcare<br />Redefined<br />by Trust</h1>
+          <Button asChild className="min-h-12 px-6 text-[0.95rem]">
+            <Link href="/signup">Get started <ArrowRight size={17} aria-hidden="true" /></Link>
+          </Button>
+        </div>
         <div className="hero-caption">
           <p>Compassionate care for you and your family, from the first checkup to every stage of life.</p>
-          <a href="#services" className="hero-chip" aria-label="Explore family care services"><span><Stethoscope size={21} /></span><span><strong>Family</strong>care</span></a>
         </div>
-        <div className="hero-booking"><AppointmentForm /></div>
       </section>
 
       <section className="inner-section about" id="about" aria-labelledby="about-title">
@@ -65,9 +69,12 @@ export default function Home() {
       </section>
 
       <section className="inner-section team" id="team" aria-labelledby="team-title">
-        <div className="section-heading"><SectionTag>Our specialists</SectionTag><h2 id="team-title">Meet Our<br />Medical Experts</h2></div>
-        <div className="team-grid">{specialists.map(person => <figure key={person.photo}>
-          <Image src={"/images/specialist-" + person.photo + ".webp"} alt={person.name} width={194} height={249} sizes="(max-width: 680px) 40vw, 22vw" />
+        <div className="section-heading"><SectionTag>Our Team</SectionTag><h2 id="team-title">Meet Our<br />Developers</h2></div>
+        <div className="team-grid">{developers.map(person => <figure key={person.photo}>
+          <div className="team-portrait">
+            <div className="team-backdrop" aria-hidden="true" />
+            <Image src={"/images/" + person.photo + ".webp"} alt={person.name} width={390} height={500} sizes="(max-width: 680px) 46vw, 28vw" />
+          </div>
           <figcaption><strong>{person.name}</strong><span>{person.role}</span></figcaption>
         </figure>)}</div>
       </section>

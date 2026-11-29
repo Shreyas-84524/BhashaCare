@@ -3,5 +3,6 @@ frontend/.next/
 frontend/.data/
 frontend/*.tsbuildinfo
 frontend/next-env.d.ts
+frontend/AGENTS.md
 frontend/.env*
 !frontend/.env.example

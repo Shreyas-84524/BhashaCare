@@ -1,0 +1,208 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useId, useState, type FormEvent } from "react";
+import { ArrowLeft, Check, Eye, EyeOff, ShieldCheck, Stethoscope, UserRound } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import type { AuthUser } from "@/lib/auth";
+import { useAppStore } from "@/lib/store";
+import type { UserRole } from "@/lib/types";
+
+export function AuthView({ mode }: { mode: "signup" | "signin" }) {
+  const id = useId();
+  const router = useRouter();
+  const { setSession, showToast } = useAppStore();
+  const isSignUp = mode === "signup";
+  const [role, setRole] = useState<UserRole>("patient");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [user, setUser] = useState<AuthUser | null>(null);
+
+  function completeSession(nextUser: AuthUser) {
+    setSession({
+      id: nextUser.id ?? `demo-${nextUser.role}`,
+      name: nextUser.name,
+      email: nextUser.email,
+      role: nextUser.role,
+      patientProfileId: nextUser.role === "patient" ? "pat-asha" : undefined,
+      doctorId: nextUser.role === "doctor" ? "doc-kulkarni" : undefined,
+    });
+    setUser(nextUser);
+  }
+
+  function quickDemoSignIn(demoRole: UserRole) {
+    const demoUser: AuthUser =
+      demoRole === "doctor"
+        ? { id: "doc-kulkarni", name: "Dr. Rajesh Kulkarni", email: "doctor@bhashacare.demo", role: "doctor" }
+        : { id: "pat-asha", name: "Asha Sharma", email: "asha@bhashacare.demo", role: "patient" };
+    completeSession(demoUser);
+    showToast(`Signed in as ${demoUser.name} (${demoRole}).`, "success");
+    router.push("/dashboard");
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    setPending(true);
+    setError("");
+    const payload = { mode, role, ...Object.fromEntries(new FormData(event.currentTarget)) };
+    try {
+      const response = await fetch("/api/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Please try again.");
+      completeSession(result.user);
+      showToast(isSignUp ? "Account created. Opening your dashboard." : "Welcome back to BhashaCare.", "success");
+      router.push("/dashboard");
+    } catch (cause) {
+      setError(
+        cause instanceof TypeError
+          ? "Check your connection and try again."
+          : cause instanceof Error
+            ? cause.message
+            : "Please try again.",
+      );
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <div className="page-shell">
+      <a className="skip-link" href="#main">Skip to content</a>
+      <header className="site-header">
+        <Link className="wordmark" href="/" aria-label="BhashaCare home">BhashaCare<span>+</span></Link>
+        <nav className="auth-nav" aria-label="Account navigation">
+          <Link href={isSignUp ? "/signin" : "/signup"}>{isSignUp ? "Sign in" : "Sign up"}</Link>
+          <Button asChild><Link href="/"><ArrowLeft size={16} aria-hidden="true" />Home</Link></Button>
+        </nav>
+      </header>
+
+      <main id="main" className="auth-main">
+        <section className="auth-card" aria-labelledby="auth-title">
+          <div className="auth-copy">
+            <span className="section-tag">{isSignUp ? "Get started" : "Patient & clinician portal"}</span>
+            <h1 id="auth-title">{isSignUp ? <>Create Your<br />Care Account</> : <>Welcome Back<br />to BhashaCare</>}</h1>
+            <p className="auth-lead">
+              {isSignUp
+                ? "Set up one calm, voice-first home for medicine alarms, consultation notes, and live doctor access."
+                : "Sign in to access your personalized medicine reminders, live OPD tokens, and medical history."}
+            </p>
+            <ul className="auth-highlights">
+              <li><ShieldCheck size={18} aria-hidden="true" /><span>Voice-guided care across 6 Indian languages</span></li>
+              <li><ShieldCheck size={18} aria-hidden="true" /><span>Role-protected workspaces for patients and doctors</span></li>
+              <li><ShieldCheck size={18} aria-hidden="true" /><span>Instant demo access with pre-seeded clinical records</span></li>
+            </ul>
+            <div className="demo-quick-bar" aria-label="Quick demonstration access">
+              <span>Quick hackathon demo access:</span>
+              <div className="demo-quick-buttons">
+                <Button type="button" onClick={() => quickDemoSignIn("patient")}>
+                  <UserRound size={16} aria-hidden="true" />Demo as Patient
+                </Button>
+                <Button type="button" variant="sky" onClick={() => quickDemoSignIn("doctor")}>
+                  <Stethoscope size={16} aria-hidden="true" />Demo as Doctor
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          <div className="auth-panel-wrap">
+            <div className="booking-panel">
+              <nav className="auth-tabs" aria-label="Switch between sign up and sign in">
+                <Link href="/signup" aria-current={isSignUp ? "page" : undefined}>Sign up</Link>
+                <Link href="/signin" aria-current={!isSignUp ? "page" : undefined}>Sign in</Link>
+              </nav>
+
+              {user ? (
+                <div className="booking-receipt">
+                  <Check size={32} aria-hidden="true" />
+                  <div role="status">
+                    <h2>{isSignUp ? "Account created" : "Signed in"}</h2>
+                    <p>
+                      Welcome, <strong>{user.name}</strong> ({user.role}). Opening your BhashaCare dashboard.
+                    </p>
+                  </div>
+                  <div className="auth-receipt-actions">
+                    <Button variant="sky" asChild><Link href="/dashboard">Go to Dashboard</Link></Button>
+                    <Button variant="sky" asChild><Link href="/">Return to clinic</Link></Button>
+                  </div>
+                </div>
+              ) : (
+                <form
+                  onSubmit={submit}
+                  aria-label={isSignUp ? "Create a BhashaCare demo account" : "Sign in to BhashaCare"}
+                  aria-describedby={id + "-note"}
+                >
+                  {isSignUp && (
+                    <>
+                      <div className="role-picker" role="group" aria-label="Account role">
+                        <button
+                          type="button"
+                          aria-pressed={role === "patient"}
+                          onClick={() => setRole("patient")}
+                        >
+                          <UserRound size={15} aria-hidden="true" />Patient / Family
+                        </button>
+                        <button
+                          type="button"
+                          aria-pressed={role === "doctor"}
+                          onClick={() => setRole("doctor")}
+                        >
+                          <Stethoscope size={15} aria-hidden="true" />Doctor
+                        </button>
+                      </div>
+                      <label htmlFor={id + "-name"}>Full name</label>
+                      <Input id={id + "-name"} name="name" autoComplete="name" placeholder="Enter your full name" required maxLength={100} />
+                    </>
+                  )}
+                  <label htmlFor={id + "-email"}>Email address</label>
+                  <Input id={id + "-email"} name="email" type="email" autoComplete="email" placeholder="Your email address" required maxLength={254} />
+                  <label htmlFor={id + "-password"}>Password</label>
+                  <div className="password-field">
+                    <Input
+                      id={id + "-password"}
+                      name="password"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete={isSignUp ? "new-password" : "current-password"}
+                      placeholder={isSignUp ? "At least 8 characters" : "Enter your password"}
+                      minLength={isSignUp ? 8 : 1}
+                      maxLength={128}
+                      className="pr-11"
+                      required
+                    />
+                    <button
+                      type="button"
+                      className="password-toggle"
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      aria-pressed={showPassword}
+                      onClick={() => setShowPassword(value => !value)}
+                    >
+                      {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                    </button>
+                  </div>
+
+                  {error && <p role="alert" className="form-error">{error}</p>}
+                  <Button type="submit" variant="sky" className="mt-4 w-full" disabled={pending}>
+                    {pending ? (isSignUp ? "Creating account…" : "Signing in…") : isSignUp ? "Create account" : "Sign in"}
+                  </Button>
+                  <p id={id + "-note"} className="form-note">
+                    {isSignUp ? "Already have an account? " : "New to BhashaCare? "}
+                    <Link href={isSignUp ? "/signin" : "/signup"} className="auth-switch-link">
+                      {isSignUp ? "Sign in" : "Create an account"}
+                    </Link>
+                  </p>
+                </form>
+              )}
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}
