@@ -1,9 +1,10 @@
 import { Router } from "express";
 import { z } from "zod";
 import { getDb, withTransaction } from "../db/connection.js";
-import { listPrescriptions } from "../db/queries.js";
+import { listDoses, listPatientProfiles, listPrescriptions } from "../db/queries.js";
 import { requireAuth, requireRole } from "../middleware/auth.js";
 import { HttpError } from "../middleware/error.js";
+import { evaluatePrescriptionSafety } from "../services/safetyCheck.js";
 import type { MedicineDose } from "../types/domain.js";
 import { clinicToday } from "../utils/crypto.js";
 
@@ -29,9 +30,35 @@ const approveSchema = z.object({
   source: z.enum(["doctor-workspace", "description-pad"]),
 });
 
+const safetyCheckSchema = z.object({
+  patientId: z.string().min(1),
+  medicines: z
+    .array(
+      z.object({
+        medicineName: z.string().trim().min(1),
+        strength: z.string().trim().optional().default(""),
+      }),
+    )
+    .min(1),
+});
+
 router.get("/patients/:patientId/prescriptions", requireAuth, (req, res) => {
   const prescriptions = listPrescriptions(String(req.params.patientId));
   res.status(200).json({ prescriptions });
+});
+
+router.post("/prescriptions/safety-check", requireAuth, requireRole("doctor"), (req, res, next) => {
+  try {
+    const input = safetyCheckSchema.parse(req.body);
+    const patient = listPatientProfiles().find(p => p.id === input.patientId);
+    if (!patient) throw new HttpError(404, "Patient profile not found.");
+
+    const activeMedicines = listDoses(input.patientId).map(d => `${d.medicineName} ${d.strength}`);
+    const report = evaluatePrescriptionSafety(patient, activeMedicines, input.medicines);
+    res.status(200).json(report);
+  } catch (err) {
+    next(err);
+  }
 });
 
 router.post("/prescriptions", requireAuth, requireRole("doctor"), (req, res, next) => {

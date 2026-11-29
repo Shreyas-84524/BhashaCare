@@ -38,6 +38,7 @@ export function listPatientProfiles(): PatientProfile[] {
     preferredLanguage: String(r.preferred_language) as LanguageCode,
     conditions: JSON.parse(String(r.conditions_json)),
     allergies: JSON.parse(String(r.allergies_json)),
+    geneticMarkers: r.genetic_markers_json ? JSON.parse(String(r.genetic_markers_json)) : [],
     emergencyContact: String(r.emergency_contact),
   }));
 }
