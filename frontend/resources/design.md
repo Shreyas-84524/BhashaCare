@@ -18,12 +18,11 @@ BhashaCare is a responsive family-healthcare demo based on the supplied clinic l
 
 | Element | Specification |
 | --- | --- |
-| Outer canvas | Muted blue, `#98C1CA` |
 | Page surface | Cool white, `#F6FBFB` |
 | Primary actions | Deep teal, `#103E40`, with light text |
 | Form actions | Pale sky blue, `#A1CFDF`, with dark text |
 | Typography | Locally bundled variable DM Sans. Large headings use a compact line height and slightly tighter tracking. |
-| Shape | Rounded outer shell, softly asymmetric stat tiles, pill links, portrait cards, and gently sloped form tops |
+| Shape | Full-viewport page surface, softly asymmetric stat tiles, pill links, portrait cards, and gently sloped form tops |
 | Photography | Individual WebP crops from the supplied design live in `public/images`. Page copy, controls, and cards are rendered in HTML. |
 
 ## Responsive and accessible behavior

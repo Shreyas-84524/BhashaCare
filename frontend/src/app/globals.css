@@ -10,12 +10,12 @@
 
 :root { --surface: #f6fbfb; --ink: #102c2d; --edge: clamp(1.1rem, 3.45vw, 3.2rem); }
 html { scroll-behavior: smooth; scroll-padding-top: 1.25rem; }
-body { margin: 0; background: #98c1ca; color: var(--ink); font-family: var(--font-sans); }
+body { margin: 0; background: var(--surface); color: var(--ink); font-family: var(--font-sans); }
 button, a { -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid #007998; outline-offset: 4px; }
 .booking-panel :focus-visible { outline-color: #c3eefa; }
-.page-shell { max-width: 1250px; margin: clamp(12px, 3.8vw, 60px) auto; width: 93%; background: var(--surface); border: clamp(6px, .8vw, 12px) solid var(--surface); border-radius: clamp(25px, 3vw, 48px); overflow: clip; }
+.page-shell { width: 100%; min-height: 100vh; background: var(--surface); overflow: clip; }
 .skip-link { position: absolute; top: 0; left: 1rem; z-index: 10; background: white; padding: .6rem; transform: translateY(-110%); }
 .skip-link:focus { transform: none; }
 .site-header { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; padding: 1rem var(--edge); min-height: 5rem; background: #c4d4d7; }
@@ -116,7 +116,6 @@ footer { margin: 0 calc(-1 * .4rem) -.4rem; padding: clamp(4rem,8vw,7rem) var(--
 .footer-brand span { font-weight: 480; }
 
 @media (max-width: 900px) {
-  .page-shell { width: 95%; }
   .hero { grid-template-columns: 58% 42%; }
   .hero-photo { right: 37%; }
   .hero-caption { flex-wrap: wrap; }
@@ -125,7 +124,6 @@ footer { margin: 0 calc(-1 * .4rem) -.4rem; padding: clamp(4rem,8vw,7rem) var(--
   .stat-cluster { column-gap: .65rem; }
 }
 @media (max-width: 680px) {
-  .page-shell { width: calc(100% - 1rem); margin: .5rem auto; }
   .site-header { min-height: 4rem; }
   .nav-toggle { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--color-primary); color: white; }
   .main-nav { display: none; position: absolute; top: calc(100% - .2rem); inset-inline: 0; padding: 1rem var(--edge); border-radius: 0 0 1rem 1rem; background: #c4d4d7; box-shadow: 0 12px 18px #0c353326; }
