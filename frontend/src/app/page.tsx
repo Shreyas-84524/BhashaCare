@@ -29,7 +29,7 @@ export default function Home() {
 
       <section className="inner-section about" id="about" aria-labelledby="about-title">
         <div className="stat-cluster" aria-label="BhashaCare at a glance">
-          <div><strong>04</strong><span>Care specialties</span></div>
+          <div><strong>10</strong><span>Care services</span></div>
           <div><strong>01</strong><span>Care team</span></div>
           <div><strong>04</strong><span>Medical experts</span></div>
         </div>
@@ -47,7 +47,7 @@ export default function Home() {
       <section className="inner-section services" id="services" aria-labelledby="services-title">
         <div className="section-heading inset-heading"><h2 id="services-title">Complete Healthcare<br />Under One Roof</h2><SectionTag>Our services</SectionTag></div>
         <div className="service-stack">{services.map(service => <article className="service-card" id={service.id} key={service.id}>
-          <div className="service-photo"><Image src={"/images/" + service.id + ".webp"} alt={service.alt} fill sizes="(max-width: 680px) 88vw, 38vw" /></div>
+          <div className="service-photo"><Image src={"/images/" + service.image} alt={service.alt} fill sizes="(max-width: 680px) 88vw, 38vw" /></div>
           <div className="service-copy"><h3>{service.title}</h3><p>{service.description}</p></div>
         </article>)}</div>
       </section>

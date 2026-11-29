@@ -9,7 +9,7 @@ BhashaCare is a responsive family-healthcare demo based on the supplied clinic l
 | Header | A compact BhashaCare+ wordmark shares a muted blue-gray bar with section links and a pill-shaped contact link. On narrow screens a menu button reveals the same links. |
 | Hero | The family portrait fills the left side. A dark lower gradient holds the white caption and care badge. A large, right-aligned headline and a dark appointment panel occupy the right side. |
 | About | Three staggered tiles show counts represented on the page. A team photograph and short introduction sit below the section heading. |
-| Services | Four overlapping cards alternate image and text placement. Teal and slate-blue surfaces distinguish adjacent services. Footer links target individual cards. |
+| Services | Ten overlapping cards cover clinical care and digital health tools. Image and text placement alternate across teal and slate-blue surfaces. Footer links target individual cards. |
 | Stories | A CSS illustration of a medical folder accompanies a manually controlled set of three sample stories. Each control has a descriptive accessible name and indicates selection. |
 | Team | Four portrait cutouts sit above centered names and specialties. Profiles are illustrative. |
 | Contact and footer | A second instance of the appointment form sits over a clinician banner. Section links, service links, and an oversized wordmark close the page. |
@@ -23,7 +23,7 @@ BhashaCare is a responsive family-healthcare demo based on the supplied clinic l
 | Form actions | Pale sky blue, `#A1CFDF`, with dark text |
 | Typography | Locally bundled variable DM Sans. Large headings use a compact line height and slightly tighter tracking. |
 | Shape | Full-viewport page surface, softly asymmetric stat tiles, pill links, portrait cards, and gently sloped form tops |
-| Photography | Individual WebP crops from the supplied design live in `public/images`. Page copy, controls, and cards are rendered in HTML. |
+| Photography | Crops from the supplied design and six generated digital-health photographs live in `public/images`. Page copy, controls, and cards are rendered in HTML. |
 
 ## Responsive and accessible behavior
 
