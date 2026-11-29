@@ -4,11 +4,34 @@
 
 ---
 
+## Quick Start with Docker Compose (Fresh Clone)
+
+On a fresh clone, **no manual `.env` setup or external database is required** — SQLite initializes and seeds demo accounts and clinical data automatically on startup:
+
+```bash
+git clone <your-repo-url>
+cd BhashaCare
+docker compose up --build
+```
+
+Once running:
+- **Frontend**: http://localhost:3000
+- **Backend API**: http://localhost:4000
+- **Health Check**: http://localhost:4000/api/health
+
+To stop and reset containers/volumes:
+```bash
+docker compose down        # Stop containers (preserves SQLite volume)
+docker compose down -v     # Stop containers and wipe SQLite volume to reseed fresh
+```
+
+---
+
 ## Architecture Overview
 
 - **Frontend (`frontend/`)**: Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, Lucide Icons.
 - **Backend (`backend/`)**: Express.js, TypeScript, Zod validation, JWT (`httpOnly` cookies + `Bearer` token), `scrypt` password hashing, Helmet, CORS, and SQLite (`node:sqlite`).
-- **Vercel Deployment Ready**: Includes `backend/api/index.ts` and `backend/vercel.json` so both `frontend/` and `backend/` can be deployed directly to Vercel.
+- **Container & Cloud Ready**: Includes `docker-compose.yml`, `backend/Dockerfile`, `frontend/Dockerfile`, plus `backend/api/index.ts` and `backend/vercel.json` for Vercel deployment.
 
 ---
 
@@ -16,7 +39,10 @@
 
 ```text
 BhashaCare/
+├── docker-compose.yml                # One-command full-stack startup
+├── .env.example                      # Optional Docker Compose overrides
 ├── backend/
+│   ├── Dockerfile
 │   ├── api/index.ts                  # Vercel serverless entrypoint
 │   ├── vercel.json                   # Vercel rewrite rules for Express API
 │   ├── .env.example                  # Backend environment variables template
@@ -40,6 +66,7 @@ BhashaCare/
 │           ├── reset.ts              # npm run db:reset
 │           └── verify-e2e.ts         # Automated API integration tests
 ├── frontend/
+│   ├── Dockerfile
 │   ├── .env.example                  # Frontend environment variables template
 │   ├── package.json
 │   └── src/
@@ -55,35 +82,38 @@ BhashaCare/
 
 ---
 
-## Environment Variables
+## Environment Variables & API Keys
 
-### Backend (`backend/.env`)
-Copy `backend/.env.example` to `backend/.env`:
-```env
-PORT=4000
-NODE_ENV=development
-FRONTEND_ORIGIN=http://localhost:3000
-JWT_SECRET=bhashacare-dev-jwt-secret-change-in-production
-JWT_EXPIRES_IN=7d
-DB_PATH=./data/bhashacare.db
-DEMO_MODE=true
-# Optional: enables live Gemini translation when provided
-# GEMINI_API_KEY=
-```
+All required variables have safe local defaults. See `.env.example`, `backend/.env.example`, and `frontend/.env.example`.
 
-### Frontend (`frontend/.env.local`)
-Copy `frontend/.env.example` to `frontend/.env.local`:
-```env
-NEXT_PUBLIC_API_URL=http://localhost:4000
-```
+| Variable | Scope | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `PORT` | Backend | No | `4000` | Express server listening port |
+| `NODE_ENV` | Backend | No | `development` | `development` or `production` |
+| `FRONTEND_ORIGIN` | Backend | No | `http://localhost:3000` | Comma-separated allowed CORS origin(s) |
+| `ALLOW_VERCEL_PREVIEWS` | Backend | No | `false` | Set `true` to allow `*.vercel.app` CORS origins |
+| `JWT_SECRET` | Backend | Prod: Yes | `bhashacare-dev-jwt-secret-change-in-production` | Signing secret for JWT auth tokens |
+| `JWT_EXPIRES_IN` | Backend | No | `7d` | JWT expiration duration |
+| `DB_PATH` | Backend | No | `./data/bhashacare.db` | SQLite DB path (`/tmp/bhashacare.db` on Vercel, `/app/data/bhashacare.db` in Docker) |
+| `DEMO_MODE` | Backend | No | `true` (dev) / `false` (prod) | Enables 1-click demo login (`/api/auth/demo`) and DB reset (`/api/demo/reset`) |
+| `GEMINI_API_KEY` | Backend | **Optional** | *(unset)* | Enables live Gemini clinical translation in `POST /api/voice/translate`; when omitted, deterministic multilingual fallback is used |
+| `NEXT_PUBLIC_API_URL` | Frontend | No | `http://localhost:4000` | Base URL of the Express backend API |
+| `BACKEND_PORT` | Docker | No | `4000` | Host port mapped to backend container |
+| `FRONTEND_PORT` | Docker | No | `3000` | Host port mapped to frontend container |
 
 ---
 
-## Local Installation & Startup
+## Local Installation & Startup (Without Docker)
 
 > **Prerequisites**: Node.js `>= 22.0.0` (uses built-in `node:sqlite`) and `npm`.
 
-### 1. Install Dependencies
+### 1. Configure Environment Files (Optional)
+```bash
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env.local
+```
+
+### 2. Install Dependencies
 ```bash
 # Backend
 cd backend
@@ -94,7 +124,7 @@ cd ../frontend
 npm install
 ```
 
-### 2. Seed the Database
+### 3. Seed the Database
 ```bash
 cd backend
 npm run db:seed
@@ -105,7 +135,7 @@ cd backend
 npm run db:reset
 ```
 
-### 3. Start Backend & Frontend
+### 4. Start Backend & Frontend
 Open two terminals:
 
 **Terminal 1 — Backend (`http://localhost:4000`)**
@@ -141,8 +171,9 @@ Deploy `backend/` and `frontend/` as two linked Vercel projects from the same Gi
      - `DEMO_MODE=true` (keep `true` for hackathon demo login/reset, or `false` for strict production)
      - `FRONTEND_ORIGIN=https://<your-frontend-domain>.vercel.app`
      - `ALLOW_VERCEL_PREVIEWS=true` (optional, for preview URLs)
+     - `GEMINI_API_KEY=<optional-gemini-key>`
    - Deploy and copy the backend URL (e.g. `https://bhashacare-api.vercel.app`).
-   - *Note*: On Vercel serverless runtime, SQLite runs in `/tmp/bhashacare.db` and automatically seeds on cold start. For persistent multi-region cloud storage across serverless cold starts, connect a hosted database or run `backend/` on a persistent Node host (e.g. Render/Railway).
+   - *Note*: On Vercel serverless runtime, SQLite runs in `/tmp/bhashacare.db` and automatically seeds on cold start.
 
 2. **Deploy Frontend Project**
    - Import the repo again in Vercel and set **Root Directory** to `frontend`.

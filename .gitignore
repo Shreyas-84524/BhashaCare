@@ -16,6 +16,8 @@ backend/*.tsbuildinfo
 backend/.env*
 !backend/.env.example
 
-# Deployment / OS
+# Deployment / OS / Root Env
 .vercel
+.env*
+!.env.example
 *.log
