@@ -9,8 +9,8 @@ BhashaCare is a responsive family-healthcare demo based on the supplied clinic l
 | Header | A compact BhashaCare+ wordmark shares a muted blue-gray bar with section links and a pill-shaped contact link. On narrow screens a menu button reveals the same links. |
 | Hero | The family portrait fills the left side. A dark lower gradient holds the white caption and care badge. A large, right-aligned headline and a dark appointment panel occupy the right side. |
 | About | Three staggered tiles show counts represented on the page. A team photograph and short introduction sit below the section heading. |
-| Services | Ten overlapping cards cover clinical care and digital health tools. Image and text placement alternate across teal and slate-blue surfaces. Footer links target individual cards. |
-| Stories | A CSS illustration of a medical folder accompanies a manually controlled set of three sample stories. Each control has a descriptive accessible name and indicates selection. |
+| Services | Six overlapping cards cover the digital health tools. Image and text placement alternate across teal and slate-blue surfaces. Footer links target individual cards. |
+| Stories | A CSS illustration of a medical folder accompanies 24 digital-care stories. The active story advances every five seconds and uses a timed progress line, while inactive stories use circular selectors. Selecting any story restarts its five-second timer. |
 | Team | Four portrait cutouts sit above centered names and specialties. Profiles are illustrative. |
 | Contact and footer | A second instance of the appointment form sits over a clinician banner. Section links, service links, and an oversized wordmark close the page. |
 

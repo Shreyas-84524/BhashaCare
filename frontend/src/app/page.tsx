@@ -29,7 +29,7 @@ export default function Home() {
 
       <section className="inner-section about" id="about" aria-labelledby="about-title">
         <div className="stat-cluster" aria-label="BhashaCare at a glance">
-          <div><strong>10</strong><span>Care services</span></div>
+          <div><strong>06</strong><span>Care services</span></div>
           <div><strong>01</strong><span>Care team</span></div>
           <div><strong>04</strong><span>Medical experts</span></div>
         </div>
@@ -84,7 +84,7 @@ export default function Home() {
       <div className="footer-columns">
         <nav aria-label="Footer navigation"><a href="#home">Home</a>{navigation.map(item => <a href={"#" + item.id} key={item.id}>{item.label}</a>)}</nav>
         <nav aria-label="Care services">{services.map(service => <a href={"#" + service.id} key={service.id}>{service.title}</a>)}</nav>
-        <div className="footer-contact"><strong>Get in touch</strong><a href="#contact">Request an appointment</a><p>BhashaCare demo clinic.<br />Profiles and stories are illustrative.</p></div>
+        <div className="footer-contact"><strong>Get in touch</strong><a href="#contact">Request an appointment</a><p>BhashaCare demo clinic.</p></div>
       </div>
       <div className="footer-brand" aria-label="BhashaCare">BhashaCare<span>+</span></div>
     </footer>

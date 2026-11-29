@@ -6,10 +6,6 @@ export const navigation = [
 ];
 
 export const services = [
-  { id: "primary-care", title: "Primary Care", description: "Routine checkups, preventive care, and personalized health plans for individuals and families.", image: "primary-care.webp", alt: "A clinician checking in with a seated patient" },
-  { id: "cardiology", title: "Cardiology", description: "Heart screenings, diagnostics, and ongoing support for cardiovascular health.", image: "cardiology.webp", alt: "A doctor explaining a model of the heart" },
-  { id: "pediatrics", title: "Pediatrics", description: "Gentle, specialized care for infants, children, and teenagers as they grow.", image: "pediatrics.webp", alt: "A young patient high-fiving her physician" },
-  { id: "womens-health", title: "Women’s Health", description: "Gynecology, maternity, and wellness services tailored to every stage of life.", image: "womens-health.webp", alt: "A patient and a member of the clinical team" },
   { id: "medicine-alarm", title: "Medicine Alarm System", description: "Create dependable dose schedules with clear alarms that help patients take each medicine at the right time.", image: "medicine-alarm.webp", alt: "An older adult setting a medicine alarm beside a pill organizer and water" },
   { id: "medicine-notifications", title: "Medicine Notifications", description: "Receive timely reminders for upcoming, completed, or missed doses, with helpful prompts for everyday routines.", image: "medicine-notifications.webp", alt: "A patient viewing a medicine notification while preparing a dose" },
   { id: "doctor-interface", title: "Doctor Interface", description: "Give clinicians one focused workspace for patient details, appointments, care notes, and follow-up actions.", image: "doctor-interface.webp", alt: "A doctor reviewing a healthcare dashboard with a patient" },
@@ -26,7 +22,28 @@ export const specialists = [
 ];
 
 export const stories = [
-  { service: "Primary care", quote: "The doctors took time to explain everything clearly. From consultation to treatment, the experience felt professional and reassuring." },
-  { service: "Pediatrics", quote: "My daughter had a list of questions. Her doctor pulled up a chair and answered every one. On the way home, that was what she remembered." },
-  { service: "Cardiology", quote: "I wanted to understand what the test results meant for my everyday life. We talked through them together, and I left with a plan I understood." },
+  { id: "alarm-morning", service: "Medicine Alarm System", quote: "The morning alarm starts gently and tells me exactly which dose is due. I no longer have to rely on memory alone." },
+  { id: "alarm-routines", service: "Medicine Alarm System", quote: "I set different times for weekdays and weekends. The schedule now fits my routine instead of interrupting it." },
+  { id: "alarm-evening", service: "Medicine Alarm System", quote: "My evening medicine used to be easy to overlook. The alarm gives me one dependable cue before I wind down." },
+  { id: "alarm-travel", service: "Medicine Alarm System", quote: "When I travel, my medicine schedule travels with me. Every dose stays organized even when the day changes." },
+  { id: "notification-upcoming", service: "Medicine Notifications", quote: "The upcoming-dose notification gives me enough time to get my medicine and water ready without feeling rushed." },
+  { id: "notification-missed", service: "Medicine Notifications", quote: "A missed-dose notice makes it clear when I should check my plan instead of wondering whether I already took it." },
+  { id: "notification-family", service: "Medicine Notifications", quote: "My daughter and I can follow the same reminder routine. It makes supporting my medicine schedule much simpler." },
+  { id: "notification-clear", service: "Medicine Notifications", quote: "The reminders are brief and easy to understand. I can see what is due without opening several screens." },
+  { id: "interface-overview", service: "Doctor Interface", quote: "My doctor could review my notes, recent visits, and follow-up actions from one screen during our conversation." },
+  { id: "interface-focus", service: "Doctor Interface", quote: "The consultation felt focused because the important information was already organized before we started." },
+  { id: "interface-followup", service: "Doctor Interface", quote: "The follow-up plan was recorded while we spoke, so I left knowing what would happen next." },
+  { id: "interface-context", service: "Doctor Interface", quote: "My clinician had the context from my earlier visit without asking me to repeat every detail again." },
+  { id: "availability-today", service: "Live Doctor Availability", quote: "I checked the live chart and found an open consultation time that worked with the rest of my day." },
+  { id: "availability-calls", service: "Live Doctor Availability", quote: "Instead of calling several times, I could see which doctors had openings before choosing an appointment." },
+  { id: "availability-choice", service: "Live Doctor Availability", quote: "The available time slots were easy to compare, which made booking the right doctor feel straightforward." },
+  { id: "availability-change", service: "Live Doctor Availability", quote: "When my plans changed, the live schedule helped me find another open time without starting over." },
+  { id: "pad-symptoms", service: "Description Pad", quote: "I wrote down my symptoms as they happened, then used the same notes to explain them clearly during my visit." },
+  { id: "pad-questions", service: "Description Pad", quote: "Adding questions before the appointment meant I remembered the details I wanted to discuss with my doctor." },
+  { id: "pad-collaboration", service: "Description Pad", quote: "My doctor added guidance beside my notes, giving us one shared description of the next steps." },
+  { id: "pad-clarity", service: "Description Pad", quote: "The shared pad kept my concerns and the consultation notes together, making the care plan easier to understand." },
+  { id: "history-reports", service: "Patient History", quote: "My previous visits and reports appeared in one timeline, so the consultation began with the full picture." },
+  { id: "history-medicines", service: "Patient History", quote: "Seeing earlier medicines beside current ones helped us discuss what had changed and why." },
+  { id: "history-specialist", service: "Patient History", quote: "The specialist could review the milestones from my earlier care without searching through separate documents." },
+  { id: "history-timeline", service: "Patient History", quote: "The timeline made it easier to remember when symptoms began and how they changed between appointments." },
 ];
