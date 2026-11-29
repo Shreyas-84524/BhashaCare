@@ -243,6 +243,7 @@ export default function DescriptionPadPage() {
           )}
 
           <PrescriptionEditor
+            patientId={selectedPatientId}
             title="Structured Prescription Confirmation"
             items={rxItems}
             notes={rxNotes}

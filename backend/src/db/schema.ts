@@ -26,6 +26,7 @@ export function initializeSchema(): void {
       preferred_language TEXT NOT NULL,
       conditions_json TEXT NOT NULL,
       allergies_json TEXT NOT NULL,
+      genetic_markers_json TEXT NOT NULL DEFAULT '[]',
       emergency_contact TEXT NOT NULL,
       created_at TEXT NOT NULL
     );
@@ -239,4 +240,10 @@ export function initializeSchema(): void {
     CREATE INDEX IF NOT EXISTS idx_history_patient_date ON history_records(patient_id, date DESC);
     CREATE INDEX IF NOT EXISTS idx_consultations_doctor ON consultations(doctor_id);
   `);
+
+  // Safe migration for pre-existing SQLite databases created before genetic_markers_json was added
+  const profileCols = db.prepare("PRAGMA table_info(patient_profiles)").all() as Array<{ name: string }>;
+  if (!profileCols.some(col => col.name === "genetic_markers_json")) {
+    db.exec("ALTER TABLE patient_profiles ADD COLUMN genetic_markers_json TEXT NOT NULL DEFAULT '[]';");
+  }
 }

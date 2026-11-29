@@ -21,7 +21,31 @@ export type PatientProfile = {
   preferredLanguage: LanguageCode;
   conditions: string[];
   allergies: string[];
+  geneticMarkers?: string[];
   emergencyContact: string;
+};
+
+export type SafetyAlert = {
+  id: string;
+  medicineName: string;
+  severity: "high" | "medium";
+  category: "pharmacogenomics" | "allergy" | "interaction" | "condition";
+  title: string;
+  reason: string;
+  guideline?: string;
+  alternatives: string[];
+};
+
+export type SafetyCheckReport = {
+  safe: boolean;
+  checkedLayers: {
+    conditionsCount: number;
+    allergiesCount: number;
+    activeMedicationsCount: number;
+    geneticMarkers: string[];
+  };
+  alerts: SafetyAlert[];
+  checkedAt: string;
 };
 
 export type TimingSlot = "morning" | "afternoon" | "evening" | "night";

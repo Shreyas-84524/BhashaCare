@@ -194,6 +194,40 @@ async function runVerification() {
     );
     assert.equal(padRes.status, 201);
 
+    // 10b. Pharmacogenomics & clinical safety check
+    const pgxAlertRes = await req(
+      "/api/prescriptions/safety-check",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          patientId: "pat-asha",
+          medicines: [
+            { medicineName: "Carbamazepine", strength: "200 mg" },
+            { medicineName: "Amoxicillin", strength: "500 mg" },
+          ],
+        }),
+      },
+      doctorToken,
+    );
+    assert.equal(pgxAlertRes.status, 200);
+    assert.equal(pgxAlertRes.data.safe, false);
+    assert.ok(pgxAlertRes.data.alerts.some((a: { category: string }) => a.category === "pharmacogenomics"));
+    assert.ok(pgxAlertRes.data.alerts.some((a: { category: string }) => a.category === "allergy"));
+
+    const safeCheckRes = await req(
+      "/api/prescriptions/safety-check",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          patientId: "pat-asha",
+          medicines: [{ medicineName: "Paracetamol", strength: "650 mg" }],
+        }),
+      },
+      doctorToken,
+    );
+    assert.equal(safeCheckRes.status, 200);
+    assert.equal(safeCheckRes.data.safe, true);
+
     const rxRes = await req(
       "/api/prescriptions",
       {

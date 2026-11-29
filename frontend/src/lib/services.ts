@@ -20,6 +20,7 @@ import type {
   PadDraft,
   Prescription,
   PrescriptionItem,
+  SafetyCheckReport,
 } from "@/lib/types";
 
 function guardSimulatedFailure(state: AppState): void {
@@ -121,6 +122,16 @@ export async function getPrescriptions(state: AppState, patientId: string): Prom
     `/api/patients/${encodeURIComponent(patientId)}/prescriptions`,
   );
   return res.prescriptions;
+}
+
+export async function checkPrescriptionSafety(
+  patientId: string,
+  medicines: Array<Pick<PrescriptionItem, "medicineName" | "strength">>,
+): Promise<SafetyCheckReport> {
+  return apiFetch<SafetyCheckReport>("/api/prescriptions/safety-check", {
+    method: "POST",
+    body: JSON.stringify({ patientId, medicines }),
+  });
 }
 
 export async function approvePrescription(
