@@ -7,7 +7,7 @@ import { DescriptionCanvas } from "@/components/description-canvas";
 import { PrescriptionEditor } from "@/components/doctor-workspace-parts";
 import { Button } from "@/components/ui/button";
 import { LoadingSkeleton, StatusBadge } from "@/components/ui/states";
-import { approvePrescription, digitizePrescription } from "@/lib/services";
+import { approvePrescription, digitizePrescription, savePadDraft } from "@/lib/services";
 import { useAppStore } from "@/lib/store";
 import type { ExtractedMedicineCandidate, PrescriptionItem } from "@/lib/types";
 
@@ -43,7 +43,7 @@ export default function DescriptionPadPage() {
     setDigitizing(true);
     setMobileTab("digitize");
     try {
-      const res = await digitizePrescription(state, dictationNote);
+      const res = await digitizePrescription(state, dictationNote, canvasDataUrl || undefined);
       setCandidates(res.candidates);
       showToast("Simulated OCR extracted draft items. Review highlighted words and edit before saving.", "info");
     } catch (cause) {
@@ -76,25 +76,24 @@ export default function DescriptionPadPage() {
     showToast("Loaded extracted items into editable prescription form. Explicit approval still required.", "info");
   }
 
-  function handleSaveDraft(imgUrl: string, uploadedUrl?: string) {
-    setState(curr => ({
-      ...curr,
-      padDrafts: [
-        {
-          id: `pad-${Date.now()}`,
-          patientId: selectedPatientId,
-          doctorId: doctor.id,
-          updatedAt: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
-          imageDataUrl: imgUrl,
-          uploadedImageUrl: uploadedUrl,
-          notes: dictationNote,
-          extracted: candidates,
-          confirmed: false,
-        },
-        ...curr.padDrafts,
-      ],
-    }));
-    showToast("Handwritten pad draft saved locally.", "success");
+  async function handleSaveDraft(imgUrl: string, uploadedUrl?: string) {
+    try {
+      const draft = await savePadDraft({
+        patientId: selectedPatientId,
+        doctorId: doctor.id,
+        imageDataUrl: imgUrl,
+        uploadedImageUrl: uploadedUrl,
+        notes: dictationNote,
+        extracted: candidates,
+      });
+      setState(curr => ({
+        ...curr,
+        padDrafts: [draft, ...curr.padDrafts],
+      }));
+      showToast("Handwritten pad draft saved to database.", "success");
+    } catch (cause) {
+      showToast(cause instanceof Error ? cause.message : "Could not save draft.", "error");
+    }
   }
 
   async function handleApprove() {

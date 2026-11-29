@@ -1,3 +1,4 @@
+# Frontend
 frontend/node_modules/
 frontend/.next/
 frontend/.data/
@@ -6,3 +7,15 @@ frontend/next-env.d.ts
 frontend/AGENTS.md
 frontend/.env*
 !frontend/.env.example
+
+# Backend
+backend/node_modules/
+backend/dist/
+backend/data/
+backend/*.tsbuildinfo
+backend/.env*
+!backend/.env.example
+
+# Deployment / OS
+.vercel
+*.log

@@ -1,13 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Search, Stethoscope } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { AvailabilityBadge } from "@/components/doctor-availability-parts";
 import { ConsultationPanel, PatientSummaryCard, PrescriptionEditor } from "@/components/doctor-workspace-parts";
 import { Button } from "@/components/ui/button";
 import { EmptyState, StatusBadge } from "@/components/ui/states";
-import { approvePrescription } from "@/lib/services";
+import { addConsultationMessage, approvePrescription, updateConsultation } from "@/lib/services";
 import { useAppStore } from "@/lib/store";
 import type { ConsultationMessage, DoctorStatus, PrescriptionItem } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -62,45 +62,61 @@ export default function DoctorInterfacePage() {
   const activePatient =
     state.profiles.find(p => p.id === activeCons?.patientId) ?? state.profiles[0];
 
+  const notesTimerRef = useRef<number | null>(null);
   const waitingCount = state.consultations.filter(c => c.queueStatus === "waiting").length;
   const inProgCount = state.consultations.filter(c => c.queueStatus === "in-progress").length;
   const completedCount = state.consultations.filter(c => c.queueStatus === "completed").length;
 
-  function updateConsultationStatus(status: "waiting" | "in-progress" | "completed") {
+  async function updateConsultationStatus(status: "waiting" | "in-progress" | "completed") {
     if (!activeCons) return;
-    const now = new Date();
-    const stamp = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-    setState(curr => ({
-      ...curr,
-      consultations: curr.consultations.map(c =>
-        c.id === activeCons.id
-          ? {
-              ...c,
-              queueStatus: status,
-              timeline: [...c.timeline, `${stamp} Consultation marked ${status}`],
-            }
-          : c,
-      ),
-    }));
-    showToast(`Consultation marked as ${status}.`, "success");
+    try {
+      const updated = await updateConsultation(activeCons.id, { queueStatus: status });
+      setState(curr => ({
+        ...curr,
+        consultations: curr.consultations.map(c => (c.id === activeCons.id ? updated : c)),
+      }));
+      showToast(`Consultation marked as ${status}.`, "success");
+    } catch (cause) {
+      showToast(cause instanceof Error ? cause.message : "Could not update consultation status.", "error");
+    }
   }
 
   function handleNotesChange(doctorNotes: string) {
     if (!activeCons) return;
+    const consId = activeCons.id;
     setState(curr => ({
       ...curr,
-      consultations: curr.consultations.map(c => (c.id === activeCons.id ? { ...c, doctorNotes } : c)),
+      consultations: curr.consultations.map(c => (c.id === consId ? { ...c, doctorNotes } : c)),
     }));
+    if (notesTimerRef.current) window.clearTimeout(notesTimerRef.current);
+    notesTimerRef.current = window.setTimeout(() => {
+      void updateConsultation(consId, { doctorNotes }).catch(() => {
+        showToast("Could not sync clinician notes.", "error");
+      });
+    }, 450);
   }
 
-  function handleAddStatement(msg: ConsultationMessage) {
+  async function handleAddStatement(msg: ConsultationMessage) {
     if (!activeCons) return;
-    setState(curr => ({
-      ...curr,
-      consultations: curr.consultations.map(c =>
-        c.id === activeCons.id ? { ...c, statements: [...c.statements, msg] } : c,
-      ),
-    }));
+    const consId = activeCons.id;
+    try {
+      const saved = await addConsultationMessage(consId, {
+        speaker: msg.speaker,
+        originalText: msg.originalText,
+        originalLang: msg.originalLang,
+        translatedText: msg.translatedText,
+        targetLang: msg.targetLang,
+        uncertain: msg.uncertain,
+      });
+      setState(curr => ({
+        ...curr,
+        consultations: curr.consultations.map(c =>
+          c.id === consId ? { ...c, statements: [...c.statements, saved] } : c,
+        ),
+      }));
+    } catch (cause) {
+      showToast(cause instanceof Error ? cause.message : "Could not save consultation message.", "error");
+    }
   }
 
   async function handleApproveRx() {

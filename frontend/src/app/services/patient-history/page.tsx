@@ -9,10 +9,9 @@ import { PatientHistoryTimeline } from "@/components/patient-history-timeline";
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, LoadingSkeleton, StatusBadge } from "@/components/ui/states";
 import { VoiceAssistant } from "@/components/voice-assistant";
-import { clinicToday } from "@/lib/appointments";
-import { getPatientHistory } from "@/lib/services";
+import { addPatientSymptom, getPatientHistory, getPrescriptions } from "@/lib/services";
 import { useAppStore } from "@/lib/store";
-import type { HistoryKind, HistoryRecord } from "@/lib/types";
+import type { HistoryKind } from "@/lib/types";
 
 type HistoryFilter = "all" | HistoryKind;
 
@@ -41,7 +40,15 @@ function PatientHistoryContent() {
     setLoading(true);
     setError("");
     try {
-      await getPatientHistory(state, state.activePatientId);
+      const [historyItems, rxItems] = await Promise.all([
+        getPatientHistory(state, state.activePatientId),
+        getPrescriptions(state, state.activePatientId),
+      ]);
+      setState(curr => ({
+        ...curr,
+        history: [...historyItems, ...curr.history.filter(h => h.patientId !== state.activePatientId)],
+        prescriptions: [...rxItems, ...curr.prescriptions.filter(rx => rx.patientId !== state.activePatientId)],
+      }));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not load patient history.");
     } finally {
@@ -50,10 +57,10 @@ function PatientHistoryContent() {
   }
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || !state.session) return;
     void loadHistory();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hydrated, state.activePatientId]);
+  }, [hydrated, state.session?.id, state.activePatientId]);
 
   const patient = state.profiles.find(p => p.id === state.activePatientId) ?? state.profiles[0];
 
@@ -79,25 +86,19 @@ function PatientHistoryContent() {
     } ${rxList.length ? `Active prescribed medicines include ${rxList.join(", ")}.` : ""}`;
   }, [allRecords, doctorPrescriptions, patient]);
 
-  function addSymptomUpdate(customText?: string) {
+  async function addSymptomUpdate(customText?: string) {
     const text = (customText ?? symptomText).trim();
     if (!text) return;
-    const newItem: HistoryRecord = {
-      id: `hist-pat-${Date.now()}`,
-      patientId: patient.id,
-      kind: "patient-update",
-      date: clinicToday(),
-      title: "Patient-Reported Symptom Update",
-      summary: text,
-      details: "Added by patient/caregiver. Marked separate from doctor-confirmed clinical notes until clinician review.",
-      source: "patient-reported",
-      approvedForPatient: true,
-    };
-    setState(curr => ({ ...curr, history: [newItem, ...curr.history] }));
-    if (!customText) setSymptomText("");
-    setComposeOpen(false);
-    setFilter("all");
-    showToast("Patient-reported update added to timeline.", "success");
+    try {
+      const newItem = await addPatientSymptom(patient.id, text);
+      setState(curr => ({ ...curr, history: [newItem, ...curr.history] }));
+      if (!customText) setSymptomText("");
+      setComposeOpen(false);
+      setFilter("all");
+      showToast("Patient-reported update added to timeline.", "success");
+    } catch (cause) {
+      showToast(cause instanceof Error ? cause.message : "Could not save symptom update.", "error");
+    }
   }
 
   return (
