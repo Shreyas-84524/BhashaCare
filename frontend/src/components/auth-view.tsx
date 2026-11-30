@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent, type MouseEvent } from "react";
 import { ArrowLeft, Check, Eye, EyeOff, ShieldCheck, Stethoscope, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,12 +15,46 @@ export function AuthView({ mode }: { mode: "signup" | "signin" }) {
   const id = useId();
   const router = useRouter();
   const { demoMode, setSession, syncWorkspace, showToast } = useAppStore();
-  const isSignUp = mode === "signup";
+  const [activeMode, setActiveMode] = useState<"signup" | "signin">(mode);
+  const [hasSwitched, setHasSwitched] = useState(false);
+  const isSignUp = activeMode === "signup";
   const [role, setRole] = useState<UserRole>("patient");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
+
+  useEffect(() => {
+    setActiveMode(mode);
+  }, [mode]);
+
+  useEffect(() => {
+    function handlePopState() {
+      const nextMode = window.location.pathname === "/signup" ? "signup" : "signin";
+      setError("");
+      setHasSwitched(true);
+      setActiveMode(nextMode);
+      document.title = nextMode === "signup" ? "Sign Up | BhashaCare" : "Sign In | BhashaCare";
+    }
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  function switchMode(nextMode: "signup" | "signin", event?: MouseEvent<HTMLAnchorElement>) {
+    if (event) {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      event.preventDefault();
+    }
+    if (nextMode === activeMode) return;
+    setError("");
+    setHasSwitched(true);
+    setActiveMode(nextMode);
+    const nextPath = nextMode === "signup" ? "/signup" : "/signin";
+    if (typeof window !== "undefined" && window.location.pathname !== nextPath) {
+      window.history.pushState(null, "", nextPath);
+    }
+    document.title = nextMode === "signup" ? "Sign Up | BhashaCare" : "Sign In | BhashaCare";
+  }
 
   async function completeSession(nextUser: SessionUser, token?: string) {
     setSession(nextUser, token ?? null);
@@ -54,7 +88,7 @@ export function AuthView({ mode }: { mode: "signup" | "signin" }) {
     if (pending) return;
     setPending(true);
     setError("");
-    const payload = { mode, role, ...Object.fromEntries(new FormData(event.currentTarget)) };
+    const payload = { mode: activeMode, role, ...Object.fromEntries(new FormData(event.currentTarget)) };
     try {
       const result = await apiFetch<{ user: SessionUser; token?: string }>("/api/auth", {
         method: "POST",
@@ -82,7 +116,6 @@ export function AuthView({ mode }: { mode: "signup" | "signin" }) {
       <header className="site-header">
         <Link className="wordmark" href="/" aria-label="BhashaCare home">BhashaCare<span>+</span></Link>
         <nav className="auth-nav" aria-label="Account navigation">
-          <Link href={isSignUp ? "/signin" : "/signup"}>{isSignUp ? "Sign in" : "Sign up"}</Link>
           <Button asChild><Link href="/"><ArrowLeft size={16} aria-hidden="true" />Home</Link></Button>
         </nav>
       </header>
@@ -90,13 +123,15 @@ export function AuthView({ mode }: { mode: "signup" | "signin" }) {
       <main id="main" className="auth-main">
         <section className="auth-card" aria-labelledby="auth-title">
           <div className="auth-copy">
-            <span className="section-tag">{isSignUp ? "Get started" : "Patient & clinician portal"}</span>
-            <h1 id="auth-title">{isSignUp ? <>Create Your<br />Care Account</> : <>Welcome Back<br />to BhashaCare</>}</h1>
-            <p className="auth-lead">
-              {isSignUp
-                ? "Set up one calm, voice-first home for medicine alarms, consultation notes, and live doctor access."
-                : "Sign in to access your personalized medicine reminders, live OPD tokens, and medical history."}
-            </p>
+            <div key={activeMode} className="auth-copy-swap" data-switched={hasSwitched ? "true" : undefined}>
+              <span className="section-tag">{isSignUp ? "Get started" : "Patient & clinician portal"}</span>
+              <h1 id="auth-title">{isSignUp ? <>Create Your<br />Care Account</> : <>Welcome Back<br />to BhashaCare</>}</h1>
+              <p className="auth-lead">
+                {isSignUp
+                  ? "Set up one calm, voice-first home for medicine alarms, consultation notes, and live doctor access."
+                  : "Sign in to access your personalized medicine reminders, live OPD tokens, and medical history."}
+              </p>
+            </div>
             <ul className="auth-highlights">
               <li><ShieldCheck size={18} aria-hidden="true" /><span>Voice-guided care across 6 Indian languages</span></li>
               <li><ShieldCheck size={18} aria-hidden="true" /><span>Role-protected workspaces for patients and doctors</span></li>
@@ -123,9 +158,10 @@ export function AuthView({ mode }: { mode: "signup" | "signin" }) {
 
           <div className="auth-panel-wrap">
             <div className="booking-panel">
-              <nav className="auth-tabs" aria-label="Switch between sign up and sign in">
-                <Link href="/signup" aria-current={isSignUp ? "page" : undefined}>Sign up</Link>
-                <Link href="/signin" aria-current={!isSignUp ? "page" : undefined}>Sign in</Link>
+              <nav className="auth-tabs" data-mode={activeMode} aria-label="Switch between sign up and sign in">
+                <span className="auth-tab-pill" aria-hidden="true" />
+                <Link href="/signup" aria-current={isSignUp ? "page" : undefined} onClick={event => switchMode("signup", event)}>Sign up</Link>
+                <Link href="/signin" aria-current={!isSignUp ? "page" : undefined} onClick={event => switchMode("signin", event)}>Sign in</Link>
               </nav>
 
               {user ? (
@@ -148,12 +184,15 @@ export function AuthView({ mode }: { mode: "signup" | "signin" }) {
                   aria-label={isSignUp ? "Create a BhashaCare demo account" : "Sign in to BhashaCare"}
                   aria-describedby={id + "-note"}
                 >
-                  {isSignUp && (
-                    <>
-                      <div className="role-picker" role="group" aria-label="Account role">
+                  <div className="auth-signup-collapse" data-open={isSignUp ? "true" : "false"} aria-hidden={!isSignUp}>
+                    <div className="auth-signup-inner">
+                      <div className="role-picker" data-role={role} role="group" aria-label="Account role">
+                        <span className="role-picker-pill" aria-hidden="true" />
                         <button
                           type="button"
                           aria-pressed={role === "patient"}
+                          disabled={!isSignUp}
+                          tabIndex={isSignUp ? 0 : -1}
                           onClick={() => setRole("patient")}
                         >
                           <UserRound size={15} aria-hidden="true" />Patient / Family
@@ -161,16 +200,27 @@ export function AuthView({ mode }: { mode: "signup" | "signin" }) {
                         <button
                           type="button"
                           aria-pressed={role === "doctor"}
+                          disabled={!isSignUp}
+                          tabIndex={isSignUp ? 0 : -1}
                           onClick={() => setRole("doctor")}
                         >
                           <Stethoscope size={15} aria-hidden="true" />Doctor
                         </button>
                       </div>
                       <label htmlFor={id + "-name"}>Full name</label>
-                      <Input id={id + "-name"} name="name" autoComplete="name" placeholder="Enter your full name" required maxLength={100} />
-                    </>
-                  )}
-                  <label htmlFor={id + "-email"}>Email address</label>
+                      <Input
+                        id={id + "-name"}
+                        name="name"
+                        autoComplete="name"
+                        placeholder="Enter your full name"
+                        required={isSignUp}
+                        disabled={!isSignUp}
+                        tabIndex={isSignUp ? 0 : -1}
+                        maxLength={100}
+                      />
+                    </div>
+                  </div>
+                  <label htmlFor={id + "-email"} className="auth-email-label">Email address</label>
                   <Input id={id + "-email"} name="email" type="email" autoComplete="email" placeholder="Your email address" required maxLength={254} />
                   <label htmlFor={id + "-password"}>Password</label>
                   <div className="password-field">
@@ -198,11 +248,17 @@ export function AuthView({ mode }: { mode: "signup" | "signin" }) {
 
                   {error && <p role="alert" className="form-error">{error}</p>}
                   <Button type="submit" variant="sky" className="mt-4 w-full" disabled={pending}>
-                    {pending ? (isSignUp ? "Creating account…" : "Signing in…") : isSignUp ? "Create account" : "Sign in"}
+                    <span key={activeMode + String(pending)} className="auth-cta-swap" data-switched={hasSwitched ? "true" : undefined}>
+                      {pending ? (isSignUp ? "Creating account…" : "Signing in…") : isSignUp ? "Create account" : "Sign in"}
+                    </span>
                   </Button>
-                  <p id={id + "-note"} className="form-note">
+                  <p id={id + "-note"} key={activeMode} className="form-note auth-cta-swap" data-switched={hasSwitched ? "true" : undefined}>
                     {isSignUp ? "Already have an account? " : "New to BhashaCare? "}
-                    <Link href={isSignUp ? "/signin" : "/signup"} className="auth-switch-link">
+                    <Link
+                      href={isSignUp ? "/signin" : "/signup"}
+                      className="auth-switch-link"
+                      onClick={event => switchMode(isSignUp ? "signin" : "signup", event)}
+                    >
                       {isSignUp ? "Sign in" : "Create an account"}
                     </Link>
                   </p>

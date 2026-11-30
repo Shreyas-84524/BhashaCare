@@ -18,7 +18,7 @@ export default function Home() {
     <main id="main">
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-photo">
-          <Image src="/images/clinical-consultation.webp" alt="A doctor and nurse reviewing notes with a patient in a hospital bed" fill preload sizes="(max-width: 680px) 100vw, 65vw" />
+          <Image src="/images/clinical-consultation.webp" alt="A doctor and nurse reviewing notes with a patient in a hospital bed" fill preload sizes="100vw" />
         </div>
         <div className="hero-intro">
           <h1 id="hero-title">Healthcare<br />Redefined<br />by Trust</h1>
@@ -81,7 +81,7 @@ export default function Home() {
 
       <section className="inner-section contact" id="contact" aria-labelledby="contact-title">
         <div className="contact-visual">
-          <Image src="/images/care-coordinator.webp" alt="A smiling member of the care team" fill sizes="(max-width: 680px) 65vw, 30vw" />
+          <Image src="/images/hospital-corridor.jpg" alt="Diverse doctors walking down a bright hospital corridor" fill sizes="(max-width: 680px) 100vw, 94vw" />
         </div>
         <h2 id="contact-title">Receive<br />the love<br />and care</h2>
         <div className="contact-booking"><AppointmentForm /></div>
