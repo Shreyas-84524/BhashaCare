@@ -8,7 +8,7 @@ import { LanguageSelector } from "@/components/language-selector";
 import { AlarmCard, FullScreenAlarmModal, MedicineCard } from "@/components/medicine-alarm-parts";
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, LoadingSkeleton, StatusBadge } from "@/components/ui/states";
-import { getMedicineSchedule, updateMedicineStatus } from "@/lib/services";
+import { getAlarmHistory, getMedicineSchedule, toggleDoseAlarm, updateMedicineStatus } from "@/lib/services";
 import { useAppStore } from "@/lib/store";
 import type { AlarmSound, DoseStatus, MedicineDose, TimingSlot } from "@/lib/types";
 
@@ -56,7 +56,15 @@ export default function MedicineAlarmPage() {
     setLoading(true);
     setError("");
     try {
-      await getMedicineSchedule(state, state.activePatientId);
+      const [dosesData, historyData] = await Promise.all([
+        getMedicineSchedule(state, state.activePatientId),
+        getAlarmHistory(state.activePatientId),
+      ]);
+      setState(curr => ({
+        ...curr,
+        doses: [...curr.doses.filter(d => d.patientId !== state.activePatientId), ...dosesData],
+        alarmHistory: historyData,
+      }));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not load medicine schedule.");
     } finally {
@@ -65,10 +73,10 @@ export default function MedicineAlarmPage() {
   }
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || !state.session) return;
     void loadSchedule();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hydrated, state.activePatientId]);
+  }, [hydrated, state.session?.id, state.activePatientId]);
 
   const patient = state.profiles.find(p => p.id === state.activePatientId) ?? state.profiles[0];
   const doses = useMemo(
@@ -98,12 +106,21 @@ export default function MedicineAlarmPage() {
     }
   }
 
-  function handleToggleAlarm(doseId: string, enabled: boolean) {
+  async function handleToggleAlarm(doseId: string, enabled: boolean) {
     setState(curr => ({
       ...curr,
       doses: curr.doses.map(d => (d.id === doseId ? { ...d, alarmEnabled: enabled } : d)),
     }));
-    showToast(enabled ? "In-app alarm enabled." : "In-app alarm muted for this dose.", "info");
+    try {
+      await toggleDoseAlarm(doseId, enabled);
+      showToast(enabled ? "In-app alarm enabled." : "In-app alarm muted for this dose.", "info");
+    } catch (cause) {
+      setState(curr => ({
+        ...curr,
+        doses: curr.doses.map(d => (d.id === doseId ? { ...d, alarmEnabled: !enabled } : d)),
+      }));
+      showToast(cause instanceof Error ? cause.message : "Could not update alarm.", "error");
+    }
   }
 
   function triggerDemoAlarm(dose: MedicineDose) {

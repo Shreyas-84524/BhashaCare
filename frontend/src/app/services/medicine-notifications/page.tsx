@@ -6,9 +6,8 @@ import { AppShell } from "@/components/app-shell";
 import { NotificationCard } from "@/components/notification-card";
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, LoadingSkeleton, StatusBadge } from "@/components/ui/states";
-import { getNotifications, markNotificationAsRead } from "@/lib/services";
+import { getNotifications, markAllNotificationsRead, markNotificationAsRead, simulateNotification } from "@/lib/services";
 import { useAppStore } from "@/lib/store";
-import type { AppNotification } from "@/lib/types";
 
 type FilterKey = "all" | "unread" | "medicines" | "appointments" | "follow-up";
 
@@ -30,7 +29,11 @@ export default function MedicineNotificationsPage() {
     setLoading(true);
     setError("");
     try {
-      await getNotifications(state, state.activePatientId);
+      const items = await getNotifications(state, state.activePatientId);
+      setState(curr => ({
+        ...curr,
+        notifications: [...items, ...curr.notifications.filter(n => n.patientId !== state.activePatientId)],
+      }));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not load notifications.");
     } finally {
@@ -39,10 +42,10 @@ export default function MedicineNotificationsPage() {
   }
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || !state.session) return;
     void loadNotifications();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hydrated, state.activePatientId]);
+  }, [hydrated, state.session?.id, state.activePatientId]);
 
   const allNotifications = useMemo(
     () => state.notifications.filter(n => n.patientId === state.activePatientId),
@@ -66,83 +69,29 @@ export default function MedicineNotificationsPage() {
     }
   }
 
-  function markAllRead() {
-    setState(curr => ({
-      ...curr,
-      notifications: curr.notifications.map(n =>
-        n.patientId === curr.activePatientId ? { ...n, read: true } : n,
-      ),
-    }));
-    showToast("All notifications marked as read.", "success");
+  async function markAllRead() {
+    try {
+      await markAllNotificationsRead(state.activePatientId);
+      setState(curr => ({
+        ...curr,
+        notifications: curr.notifications.map(n =>
+          n.patientId === curr.activePatientId ? { ...n, read: true } : n,
+        ),
+      }));
+      showToast("All notifications marked as read.", "success");
+    } catch (cause) {
+      showToast(cause instanceof Error ? cause.message : "Could not mark all notifications as read.", "error");
+    }
   }
 
-  function simulateIncoming(kind: "missed" | "caregiver" | "upcoming") {
-    const sample: AppNotification =
-      kind === "missed"
-        ? {
-            id: `notif-${Date.now()}`,
-            patientId: state.activePatientId,
-            category: "medicines",
-            kind: "missed",
-            title: "Simulated: Missed afternoon tablet reminder",
-            message: "Amlodipine 5 mg scheduled for 13:30 has not been logged yet.",
-            regionalPreview: {
-              en: "Reminder: You have not logged your 1:30 PM Amlodipine 5 mg dose.",
-              hi: "याद दिला दें: दोपहर 1:30 बजे की एम्लोडिपिन 5 मिलीग्राम अभी तक दर्ज नहीं हुई है।",
-              mr: "आठवण: दुपारी 1:30 ची अमलोडिपिन 5 मिलीग्रॅम अजून नोंदवली नाही.",
-              gu: "યાદ: બપોરે 1:30 ની એમ્લોડિપિન 5 મિગ્રા હજી નોંધાઈ નથી.",
-              bho: "याद राखीं: दुपहर 1:30 बजे वाली एम्लोडिपिन 5 एमजी अभी दर्ज नइखे भइल।",
-              pa: "ਯਾਦ: ਦੁਪਹਿਰ 1:30 ਵਜੇ ਦੀ ਐਮਲੋਡੀਪਿਨ 5 ਮਿਲੀਗ੍ਰਾਮ ਹਾਲੇ ਦਰਜ ਨਹੀਂ ਹੋਈ।",
-            },
-            timestamp: "Just now",
-            read: false,
-            actionLabel: "Open Medicine Alarms",
-            actionHref: "/services/medicine-alarm",
-          }
-        : kind === "caregiver"
-          ? {
-              id: `notif-${Date.now()}`,
-              patientId: state.activePatientId,
-              category: "follow-up",
-              kind: "caregiver",
-              title: "Simulated: Caregiver escalation check-in",
-              message: "Family caregiver notified to help verify evening medication routine.",
-              regionalPreview: {
-                en: "Caregiver check-in sent regarding evening medication adherence.",
-                hi: "शाम की दवा सुनिश्चित करने के लिए परिवार के सदस्य को संदेश भेजा गया।",
-                mr: "संध्याकाळच्या औषधासाठी काळजीवाहकांना संदेश पाठवला.",
-                gu: "સાંજની દવા માટે પરિવારજનને સંદેશ મોકલ્યો.",
-                bho: "साँझ के दवाई खातिर परिवार के सदस्य के संदेश भेजल गइल।",
-                pa: "ਸ਼ਾਮ ਦੀ ਦਵਾਈ ਲਈ ਪਰਿਵਾਰਕ ਮੈਂਬਰ ਨੂੰ ਸੁਨੇਹਾ ਭੇਜਿਆ ਗਿਆ।",
-              },
-              timestamp: "Just now",
-              read: false,
-              actionLabel: "Review Preferences",
-              actionHref: "/services/medicine-notifications#prefs",
-            }
-          : {
-              id: `notif-${Date.now()}`,
-              patientId: state.activePatientId,
-              category: "medicines",
-              kind: "upcoming",
-              title: "Simulated: Upcoming evening dose in 15 mins",
-              message: "Atorvastatin 10 mg (1 tablet) is coming up at 19:00.",
-              regionalPreview: {
-                en: "Upcoming reminder: Atorvastatin 10 mg is due in 15 minutes.",
-                hi: "आगामी अलार्म: 15 मिनट में एटोरवास्टेटिन 10 मिलीग्राम लेने का समय है।",
-                mr: "पुढील रिमाइंडर: 15 मिनिटांत अ‍ॅटोर्वास्टॅटिन 10 मिलीग्रॅम घ्यायची आहे.",
-                gu: "આગળનું રિમાઇન્ડર: 15 મિનિટમાં એટોર્વાસ્ટેટિન 10 મિગ્રા લેવાની છે.",
-                bho: "अगिला अलार्म: 15 मिनट में एटोरवास्टेटिन 10 एमजी लेवे के बा।",
-                pa: "ਅਗਲਾ ਰਿਮਾਈਂਡਰ: 15 ਮਿੰਟਾਂ ਵਿੱਚ ਐਟੋਰਵਾਸਟੈਟਿਨ 10 ਮਿਲੀਗ੍ਰਾਮ ਲੈਣੀ ਹੈ।",
-              },
-              timestamp: "Just now",
-              read: false,
-              actionLabel: "Open Alarms",
-              actionHref: "/services/medicine-alarm",
-            };
-
-    setState(curr => ({ ...curr, notifications: [sample, ...curr.notifications] }));
-    showToast("Simulated incoming notification added.", "info");
+  async function simulateIncoming(kind: "missed" | "caregiver" | "upcoming") {
+    try {
+      const sample = await simulateNotification(state.activePatientId, kind);
+      setState(curr => ({ ...curr, notifications: [sample, ...curr.notifications] }));
+      showToast("Simulated incoming notification added.", "info");
+    } catch (cause) {
+      showToast(cause instanceof Error ? cause.message : "Could not simulate notification.", "error");
+    }
   }
 
   async function toggleBrowserAlerts(checked: boolean) {

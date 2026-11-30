@@ -9,10 +9,9 @@ import { PatientHistoryTimeline } from "@/components/patient-history-timeline";
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, LoadingSkeleton, StatusBadge } from "@/components/ui/states";
 import { VoiceAssistant } from "@/components/voice-assistant";
-import { clinicToday } from "@/lib/appointments";
-import { getPatientHistory } from "@/lib/services";
+import { addPatientSymptom, getPatientHistory, getPrescriptions } from "@/lib/services";
 import { useAppStore } from "@/lib/store";
-import type { HistoryKind, HistoryRecord } from "@/lib/types";
+import type { HistoryKind } from "@/lib/types";
 
 type HistoryFilter = "all" | HistoryKind;
 
@@ -41,7 +40,15 @@ function PatientHistoryContent() {
     setLoading(true);
     setError("");
     try {
-      await getPatientHistory(state, state.activePatientId);
+      const [historyItems, rxItems] = await Promise.all([
+        getPatientHistory(state, state.activePatientId),
+        getPrescriptions(state, state.activePatientId),
+      ]);
+      setState(curr => ({
+        ...curr,
+        history: [...historyItems, ...curr.history.filter(h => h.patientId !== state.activePatientId)],
+        prescriptions: [...rxItems, ...curr.prescriptions.filter(rx => rx.patientId !== state.activePatientId)],
+      }));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not load patient history.");
     } finally {
@@ -50,10 +57,10 @@ function PatientHistoryContent() {
   }
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || !state.session) return;
     void loadHistory();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hydrated, state.activePatientId]);
+  }, [hydrated, state.session?.id, state.activePatientId]);
 
   const patient = state.profiles.find(p => p.id === state.activePatientId) ?? state.profiles[0];
 
@@ -72,32 +79,29 @@ function PatientHistoryContent() {
     const confirmed = allRecords.filter(r => r.source === "doctor-confirmed");
     const lastConsult = confirmed.find(r => r.kind === "consultation");
     const rxList = doctorPrescriptions.flatMap(rx => rx.medicines).map(m => `${m.medicineName} (${m.strength})`);
-    return `${patient.name} (${patient.age} yrs, ${patient.gender}) manages ${patient.conditions.join(" and ")}. Documented allergies: ${patient.allergies.join(", ")}. ${
+    const pgx = patient.geneticMarkers?.length
+      ? ` Pharmacogenomic markers on file: ${patient.geneticMarkers.join(", ")}.`
+      : "";
+    return `${patient.name} (${patient.age} yrs, ${patient.gender}) manages ${patient.conditions.join(" and ")}. Documented allergies: ${patient.allergies.join(", ")}.${pgx} ${
       lastConsult
         ? `Most recent confirmed consultation was on ${lastConsult.date} with ${lastConsult.doctorName ?? "their doctor"}: ${lastConsult.summary}`
         : "No recent doctor consultations recorded yet."
     } ${rxList.length ? `Active prescribed medicines include ${rxList.join(", ")}.` : ""}`;
   }, [allRecords, doctorPrescriptions, patient]);
 
-  function addSymptomUpdate(customText?: string) {
+  async function addSymptomUpdate(customText?: string) {
     const text = (customText ?? symptomText).trim();
     if (!text) return;
-    const newItem: HistoryRecord = {
-      id: `hist-pat-${Date.now()}`,
-      patientId: patient.id,
-      kind: "patient-update",
-      date: clinicToday(),
-      title: "Patient-Reported Symptom Update",
-      summary: text,
-      details: "Added by patient/caregiver. Marked separate from doctor-confirmed clinical notes until clinician review.",
-      source: "patient-reported",
-      approvedForPatient: true,
-    };
-    setState(curr => ({ ...curr, history: [newItem, ...curr.history] }));
-    if (!customText) setSymptomText("");
-    setComposeOpen(false);
-    setFilter("all");
-    showToast("Patient-reported update added to timeline.", "success");
+    try {
+      const newItem = await addPatientSymptom(patient.id, text);
+      setState(curr => ({ ...curr, history: [newItem, ...curr.history] }));
+      if (!customText) setSymptomText("");
+      setComposeOpen(false);
+      setFilter("all");
+      showToast("Patient-reported update added to timeline.", "success");
+    } catch (cause) {
+      showToast(cause instanceof Error ? cause.message : "Could not save symptom update.", "error");
+    }
   }
 
   return (
@@ -141,6 +145,13 @@ function PatientHistoryContent() {
           {patient.allergies.map(a => (
             <StatusBadge key={a} tone="danger">Allergy: {a}</StatusBadge>
           ))}
+          {patient.geneticMarkers && patient.geneticMarkers.length > 0 ? (
+            patient.geneticMarkers.map(marker => (
+              <StatusBadge key={marker} tone="warning">PGx Marker: {marker}</StatusBadge>
+            ))
+          ) : (
+            <StatusBadge tone="neutral">PGx: No genetic report on file</StatusBadge>
+          )}
         </div>
       </section>
 

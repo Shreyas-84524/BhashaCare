@@ -6,14 +6,15 @@ import { useEffect, useId, useState, type FormEvent, type MouseEvent } from "rea
 import { ArrowLeft, Check, Eye, EyeOff, ShieldCheck, Stethoscope, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { apiFetch } from "@/lib/api";
 import type { AuthUser } from "@/lib/auth";
 import { useAppStore } from "@/lib/store";
-import type { UserRole } from "@/lib/types";
+import type { SessionUser, UserRole } from "@/lib/types";
 
 export function AuthView({ mode }: { mode: "signup" | "signin" }) {
   const id = useId();
   const router = useRouter();
-  const { setSession, showToast } = useAppStore();
+  const { demoMode, setSession, syncWorkspace, showToast } = useAppStore();
   const [activeMode, setActiveMode] = useState<"signup" | "signin">(mode);
   const [hasSwitched, setHasSwitched] = useState(false);
   const isSignUp = activeMode === "signup";
@@ -55,26 +56,31 @@ export function AuthView({ mode }: { mode: "signup" | "signin" }) {
     document.title = nextMode === "signup" ? "Sign Up | BhashaCare" : "Sign In | BhashaCare";
   }
 
-  function completeSession(nextUser: AuthUser) {
-    setSession({
-      id: nextUser.id ?? `demo-${nextUser.role}`,
-      name: nextUser.name,
-      email: nextUser.email,
-      role: nextUser.role,
-      patientProfileId: nextUser.role === "patient" ? "pat-asha" : undefined,
-      doctorId: nextUser.role === "doctor" ? "doc-kulkarni" : undefined,
+  async function completeSession(nextUser: SessionUser, token?: string) {
+    setSession(nextUser, token ?? null);
+    await syncWorkspace().catch(() => {
+      // Fallback gracefully if workspace fetch races
     });
     setUser(nextUser);
   }
 
-  function quickDemoSignIn(demoRole: UserRole) {
-    const demoUser: AuthUser =
-      demoRole === "doctor"
-        ? { id: "doc-kulkarni", name: "Dr. Rajesh Kulkarni", email: "doctor@bhashacare.demo", role: "doctor" }
-        : { id: "pat-asha", name: "Asha Sharma", email: "asha@bhashacare.demo", role: "patient" };
-    completeSession(demoUser);
-    showToast(`Signed in as ${demoUser.name} (${demoRole}).`, "success");
-    router.push("/dashboard");
+  async function quickDemoSignIn(demoRole: UserRole) {
+    if (pending) return;
+    setPending(true);
+    setError("");
+    try {
+      const result = await apiFetch<{ user: SessionUser; token?: string }>("/api/auth/demo", {
+        method: "POST",
+        body: JSON.stringify({ role: demoRole }),
+      });
+      await completeSession(result.user, result.token);
+      showToast(`Signed in as ${result.user.name} (${demoRole}).`, "success");
+      router.push("/dashboard");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Demo sign-in unavailable.");
+    } finally {
+      setPending(false);
+    }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -84,14 +90,11 @@ export function AuthView({ mode }: { mode: "signup" | "signin" }) {
     setError("");
     const payload = { mode: activeMode, role, ...Object.fromEntries(new FormData(event.currentTarget)) };
     try {
-      const response = await fetch("/api/auth", {
+      const result = await apiFetch<{ user: SessionUser; token?: string }>("/api/auth", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Please try again.");
-      completeSession(result.user);
+      await completeSession(result.user, result.token);
       showToast(isSignUp ? "Account created. Opening your dashboard." : "Welcome back to BhashaCare.", "success");
       router.push("/dashboard");
     } catch (cause) {
@@ -134,17 +137,23 @@ export function AuthView({ mode }: { mode: "signup" | "signin" }) {
               <li><ShieldCheck size={18} aria-hidden="true" /><span>Role-protected workspaces for patients and doctors</span></li>
               <li><ShieldCheck size={18} aria-hidden="true" /><span>Instant demo access with pre-seeded clinical records</span></li>
             </ul>
-            <div className="demo-quick-bar" aria-label="Quick demonstration access">
-              <span>Quick hackathon demo access:</span>
-              <div className="demo-quick-buttons">
-                <Button type="button" onClick={() => quickDemoSignIn("patient")}>
-                  <UserRound size={16} aria-hidden="true" />Demo as Patient
-                </Button>
-                <Button type="button" variant="sky" onClick={() => quickDemoSignIn("doctor")}>
-                  <Stethoscope size={16} aria-hidden="true" />Demo as Doctor
-                </Button>
+            {demoMode && (
+              <div className="demo-quick-bar" aria-label="Quick demonstration access">
+                <span>Quick hackathon demo access:</span>
+                <div className="demo-quick-buttons">
+                  <Button type="button" disabled={pending} onClick={() => void quickDemoSignIn("patient")}>
+                    <UserRound size={16} aria-hidden="true" />Demo as Patient
+                  </Button>
+                  <Button type="button" variant="sky" disabled={pending} onClick={() => void quickDemoSignIn("doctor")}>
+                    <Stethoscope size={16} aria-hidden="true" />Demo as Doctor
+                  </Button>
+                </div>
+                <small className="block mt-2 text-xs opacity-80">
+                  Patient: <code>asha@bhashacare.demo</code> / <code>PatientDemo@123</code> · Doctor:{" "}
+                  <code>doctor@bhashacare.demo</code> / <code>DoctorDemo@123</code>
+                </small>
               </div>
-            </div>
+            )}
           </div>
 
           <div className="auth-panel-wrap">

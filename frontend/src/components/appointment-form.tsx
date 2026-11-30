@@ -4,6 +4,7 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { apiFetch } from "@/lib/api";
 import { clinicToday } from "@/lib/appointments";
 
 export function AppointmentForm() {
@@ -20,11 +21,10 @@ export function AppointmentForm() {
     setError("");
     const payload = Object.fromEntries(new FormData(event.currentTarget));
     try {
-      const response = await fetch("/api/appointments", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+      const result = await apiFetch<{ reference: string }>("/api/appointments", {
+        method: "POST",
+        body: JSON.stringify(payload),
       });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Please try again.");
       setReceipt(result.reference.slice(0, 8).toUpperCase());
     } catch (cause) {
       setError(cause instanceof TypeError ? "Check your connection and try again." :

@@ -8,7 +8,7 @@ import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/ui/states"
 import { VoiceAssistant } from "@/components/voice-assistant";
 import { clinicToday } from "@/lib/appointments";
 import { DEPARTMENTS } from "@/lib/mock-data";
-import { bookAppointment, getDoctors } from "@/lib/services";
+import { advanceOpdQueue, bookAppointment, getDoctors } from "@/lib/services";
 import { useAppStore } from "@/lib/store";
 import type { Department, DoctorProfile, DoctorSlot } from "@/lib/types";
 
@@ -31,7 +31,8 @@ export default function DoctorAvailabilityPage() {
     setLoading(true);
     setError("");
     try {
-      await getDoctors(state, { department, query });
+      const doctors = await getDoctors(state, { department, query });
+      setState(curr => ({ ...curr, doctors }));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not load availability.");
     } finally {
@@ -40,10 +41,10 @@ export default function DoctorAvailabilityPage() {
   }
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || !state.session) return;
     void refreshDoctors();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hydrated]);
+  }, [hydrated, state.session?.id]);
 
   const filteredDoctors = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -78,17 +79,14 @@ export default function DoctorAvailabilityPage() {
     }
   }
 
-  function handleAdvanceQueue() {
-    setState(curr => {
-      if (!curr.opdToken) return curr;
-      const nextPos = Math.max(1, curr.opdToken.queuePosition - 1);
-      const nextWait = nextPos === 1 ? 3 : Math.max(5, curr.opdToken.estimatedWaitMinutes - 5);
-      return {
-        ...curr,
-        opdToken: { ...curr.opdToken, queuePosition: nextPos, estimatedWaitMinutes: nextWait },
-      };
-    });
-    showToast("Live OPD queue updated.", "info");
+  async function handleAdvanceQueue() {
+    try {
+      const opdToken = await advanceOpdQueue();
+      setState(curr => ({ ...curr, opdToken }));
+      showToast("Live OPD queue updated.", "info");
+    } catch (cause) {
+      showToast(cause instanceof Error ? cause.message : "Could not update OPD queue.", "error");
+    }
   }
 
   return (
